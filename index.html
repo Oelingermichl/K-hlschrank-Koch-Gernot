@@ -469,7 +469,11 @@
       <label for="speech-voice">Stimme</label>
       <select id="speech-voice"><option value="">Automatisch (beste deutsche Stimme)</option></select>
       <span class="hint" id="speech-support"></span>
-      <button class="btn secondary small" id="btn-test-voice" style="align-self:flex-start">🔊 Stimme testen</button>
+      <div class="toolbar" style="justify-content:flex-start">
+        <button class="btn secondary small" id="btn-test-voice">🔊 Stimme testen</button>
+        <button class="btn ghost small" id="btn-reload-voices">🔄 Stimmen neu laden</button>
+      </div>
+      <span class="hint">Neu geladene Stimmen erscheinen erst, nachdem die App komplett geschlossen und neu geöffnet wurde (in Safari den Tab schließen, am Home-Bildschirm die App nach oben wegwischen).</span>
     </div>
     <div class="card soft" id="voice-tip">
       <b>Siri-ähnliche Stimme laden:</b> Apple gibt Siris eigene Stimme für Web-Apps nicht frei, aber die Premium-Stimmen klingen fast gleich.
@@ -848,9 +852,26 @@ Nutze die Originalquelle als Grundlage und passe das Rezept an die vorhandenen Z
     let queue = [], index = 0, active = false, paused = false, onItem = null, label = "";
     const bar = () => $("#speechbar");
 
-    function germanVoices() {
+    function allVoices() {
       if (!supported) return [];
-      return synth.getVoices().filter((v) => /^de/i.test(v.lang));
+      try { return synth.getVoices() || []; } catch (e) { return []; }
+    }
+    function germanVoices() {
+      return allVoices().filter((v) => /^de/i.test(v.lang));
+    }
+    function findVoice(id) {
+      if (!id) return null;
+      return allVoices().find((v) => v.voiceURI === id) || allVoices().find((v) => v.name === id) || null;
+    }
+    /** iOS liefert die Stimmenliste oft erst nach einer ersten (stummen) Ausgabe. */
+    function warmUp() {
+      if (!supported) return;
+      try {
+        allVoices();
+        const u = new SpeechSynthesisUtterance(" ");
+        u.volume = 0; u.rate = 2;
+        synth.speak(u);
+      } catch (e) {}
     }
     /** Bewertet eine Stimme: Premium vor Erweitert vor Standard, Österreichisch vor Deutsch, lokale Stimmen bevorzugt. */
     function rankVoice(v) {
@@ -880,17 +901,16 @@ Nutze die Originalquelle als Grundlage und passe das Rezept an die vorhandenen Z
       return "Standard";
     }
     function pickVoice() {
-      const voices = germanVoices();
-      if (!voices.length) return null;
-      if (state.speechVoice) { const v = voices.find((x) => x.name === state.speechVoice); if (v) return v; }
+      const chosen = findVoice(state.speechVoice);
+      if (chosen) return chosen;
       return bestVoice();
     }
     function next() {
       if (!active || index >= queue.length) { finish(); return; }
       const item = queue[index];
       const u = new SpeechSynthesisUtterance(item.text);
-      u.lang = "de-AT";
       const v = pickVoice();
+      u.lang = v ? v.lang : "de-AT";
       if (v) u.voice = v;
       u.rate = state.speechRate;
       u.onstart = () => { if (onItem) onItem(item, index); };
@@ -909,6 +929,9 @@ Nutze die Originalquelle als Grundlage und passe das Rezept an die vorhandenen Z
     return {
       supported,
       voices: germanVoices,
+      allVoices,
+      findVoice,
+      warmUp,
       bestVoice,
       current: pickVoice,
       qualityLabel,
@@ -1573,31 +1596,52 @@ Nutze die Originalquelle als Grundlage und passe das Rezept an die vorhandenen Z
   function fillVoices() {
     const sel = $("#speech-voice");
     const current = state.speechVoice;
-    const voices = speech.voices().slice().sort((a, b) => speech.rankVoice(b) - speech.rankVoice(a));
+    const all = speech.allVoices().slice().sort((a, b) => speech.rankVoice(b) - speech.rankVoice(a) || a.name.localeCompare(b.name));
+    const german = all.filter((v) => /^de/i.test(v.lang));
+    const others = all.filter((v) => !/^de/i.test(v.lang));
     const best = speech.bestVoice();
     sel.innerHTML = "";
     sel.append(el("option", { value: "", text: best ? `Automatisch: ${best.name} (${speech.qualityLabel(best)})` : "Automatisch (beste deutsche Stimme)" }));
-    for (const v of voices) sel.append(el("option", { value: v.name, text: `${v.name} · ${speech.qualityLabel(v)} · ${v.lang}` }));
-    sel.value = current;
-    if (sel.value !== current) sel.value = "";
+    if (german.length) {
+      const g = el("optgroup", { label: `Deutsch (${german.length})` });
+      for (const v of german) g.append(el("option", { value: v.voiceURI || v.name, text: `${v.name} · ${speech.qualityLabel(v)} · ${v.lang}` }));
+      sel.append(g);
+    }
+    if (others.length) {
+      const g = el("optgroup", { label: `Weitere Sprachen (${others.length})` });
+      for (const v of others) g.append(el("option", { value: v.voiceURI || v.name, text: `${v.name} · ${v.lang}` }));
+      sel.append(g);
+    }
+    const chosen = speech.findVoice(current);
+    sel.value = chosen ? (chosen.voiceURI || chosen.name) : "";
     const used = speech.current();
-    const hasGood = voices.some((v) => /Premium|Erweitert|Siri/.test(speech.qualityLabel(v)));
+    const hasGood = german.some((v) => /Premium|Erweitert|Siri/.test(speech.qualityLabel(v)));
     $("#speech-support").textContent = !speech.supported
       ? "Dieser Browser unterstützt kein Vorlesen."
-      : !voices.length
-        ? "Es wurde noch keine deutsche Stimme gefunden. Bitte wie unten beschrieben eine Stimme laden."
-        : `${voices.length} deutsche Stimme(n) gefunden. Verwendet wird: ${used ? used.name + " (" + speech.qualityLabel(used) + ")" : "–"}.${hasGood ? "" : " Für eine natürlichere Stimme eine Premium-Stimme laden, siehe unten."}`;
+      : !all.length
+        ? "Die Stimmenliste ist noch leer. Tippe auf „Stimmen neu laden“ oder schließe die App und öffne sie neu."
+        : `${all.length} Stimme(n) gefunden, davon ${german.length} deutsch. Verwendet wird: ${used ? used.name + " (" + speech.qualityLabel(used) + ", " + used.lang + ")" : "–"}.${hasGood ? "" : " Für eine natürlichere Stimme eine Premium-Stimme laden, siehe unten."}`;
     $("#voice-tip").style.display = hasGood ? "none" : "block";
-    $("#btn-test-voice").disabled = !speech.supported || !voices.length;
+    $("#btn-test-voice").disabled = !speech.supported || !all.length;
+  }
+  function reloadVoices() {
+    speech.warmUp();
+    fillVoices();
+    setTimeout(fillVoices, 400);
+    setTimeout(fillVoices, 1500);
+  }
+  function saveVoiceChoice() {
+    state.speechVoice = $("#speech-voice").value || "";
+    try { localStorage.setItem("kk_voice", state.speechVoice); } catch (e) {}
+    const v = speech.current();
+    if (v) $("#speech-support").textContent = `Ausgewählt: ${v.name} (${speech.qualityLabel(v)}, ${v.lang}). Mit „Stimme testen“ anhören.`;
   }
   function testVoice() {
-    const name = $("#speech-voice").value;
-    const prev = state.speechVoice, prevRate = state.speechRate;
-    state.speechVoice = name; state.speechRate = Number($("#speech-rate").value) || 1;
+    saveVoiceChoice();
+    state.speechRate = Number($("#speech-rate").value) || 1;
     const v = speech.current();
     speech.speak([{ text: `Servus! Ich bin ${v ? v.name : "deine Stimme"} und lese dir Zutaten und Rezepte vor. Zwei Esslöffel Öl in der Pfanne erhitzen, die Zwiebeln glasig anschwitzen.` }], "Stimmprobe", null, { bar: false, quiet: true });
-    state.speechVoice = prev; state.speechRate = prevRate;
-    if (v) $("#speech-support").textContent = `Stimmprobe mit ${v.name} (${speech.qualityLabel(v)}).`;
+    if (v) $("#speech-support").textContent = `Stimmprobe mit ${v.name} (${speech.qualityLabel(v)}, ${v.lang}).`;
   }
   async function copyAppLink() {
     const url = location.href.split("#")[0];
@@ -1610,6 +1654,8 @@ Nutze die Originalquelle als Grundlage und passe das Rezept an die vorhandenen Z
     $("#api-key").value = state.apiKey;
     $("#speech-rate").value = String(state.speechRate);
     $("#guide-on").value = state.guide ? "on" : "off";
+    speech.warmUp();
+    setTimeout(fillVoices, 500);
     const n = state.media.kuehlschrank.length + state.media.speisekammer.length;
     $("#storage-info").textContent = hasWork()
       ? `Derzeit gespeichert: ${n} Aufnahmen, ${state.ingredients.length} Zutaten${state.recipe ? ", ein Rezept" : ""}. Die Daten bleiben nur auf diesem Gerät.`
@@ -1621,8 +1667,9 @@ Nutze die Originalquelle als Grundlage und passe das Rezept an die vorhandenen Z
     if (typeof dlg.showModal === "function") dlg.showModal(); else dlg.setAttribute("open", "");
   }
   function closeSettings() { const dlg = $("#dlg-settings"); if (dlg.open) dlg.close(); else dlg.removeAttribute("open"); }
-  if (speech.supported && "onvoiceschanged" in window.speechSynthesis) {
-    window.speechSynthesis.onvoiceschanged = () => { if ($("#dlg-settings").open) fillVoices(); };
+  if (speech.supported) {
+    try { window.speechSynthesis.addEventListener("voiceschanged", () => { if ($("#dlg-settings").open) fillVoices(); }); } catch (e) {}
+    try { window.speechSynthesis.getVoices(); } catch (e) {}
   }
 
   // ---------- Verdrahtung ----------
@@ -1679,7 +1726,8 @@ Nutze die Originalquelle als Grundlage und passe das Rezept an die vorhandenen Z
   $("#btn-settings").addEventListener("click", openSettings);
   $("#btn-test-voice").addEventListener("click", testVoice);
   $("#btn-copy-link").addEventListener("click", copyAppLink);
-  $("#speech-voice").addEventListener("change", () => { /* Auswahl greift sofort beim Testen, gespeichert wird mit "Speichern" */ });
+  $("#speech-voice").addEventListener("change", saveVoiceChoice);
+  $("#btn-reload-voices").addEventListener("click", reloadVoices);
   $("#btn-close-settings").addEventListener("click", closeSettings);
   $("#btn-save-settings").addEventListener("click", () => {
     state.apiKey = $("#api-key").value.trim();
