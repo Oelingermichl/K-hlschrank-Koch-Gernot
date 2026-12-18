@@ -1,0 +1,1732 @@
+<!DOCTYPE html>
+<html lang="de-AT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Kühlschrank-Koch</title>
+<meta name="description" content="Fotografiere Kühlschrank und Speisekammer und erhalte passende Rezepte mit Kochanleitung.">
+<meta name="theme-color" content="#143E6F">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Kühlschrank-Koch">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon-192.png" type="image/png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700;800&display=swap">
+<style>
+  :root {
+    /* PORR-Farbwelt von porr-group.com: PORR-Blau als Grundfarbe, Stahlblau als Zweitton, Signalgelb als Akzent,
+       Weiß und ein kühles Hellgrau als Flächen. Kennzeichnend die asymmetrisch gerundeten Ecken (oben rechts, unten links). */
+    --bg: #FFFFFF;
+    --surface: #FFFFFF;
+    --surface-2: #F1F4F8;
+    --text: #1C2A3C;
+    --heading: #143E6F;
+    --muted: #5E6F86;
+    --line: #DDE2EA;
+    --blue: #143E6F;
+    --blue-soft: #E4EAF2;
+    --steel: #728BA9;
+    --yellow: #FFED00;
+    --yellow-soft: #FFF9B8;
+    --veg: #2E7D4F;
+    --warn: #B8720E;
+    --font: "Barlow", "Weissenhof Grotesk", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    --r: 0 10px 0 10px;
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #0E1B2B; --surface: #142539; --surface-2: #1B2F47; --text: #E8EEF6; --heading: #FFFFFF; --muted: #A5B4C8;
+      --line: #2B4160; --blue: #5B86C0; --blue-soft: #1F3A5C; --steel: #8FA6C4; --yellow: #FFED00; --yellow-soft: #4A4600;
+      --veg: #5FBF86; --warn: #E0A23C;
+      color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #0E1B2B; --surface: #142539; --surface-2: #1B2F47; --text: #E8EEF6; --heading: #FFFFFF; --muted: #A5B4C8;
+    --line: #2B4160; --blue: #5B86C0; --blue-soft: #1F3A5C; --steel: #8FA6C4; --yellow: #FFED00; --yellow-soft: #4A4600;
+    --veg: #5FBF86; --warn: #E0A23C;
+    color-scheme: dark;
+  }
+
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body { background: var(--bg); color: var(--text); font-family: var(--font); font-size: 17px; line-height: 1.45; -webkit-text-size-adjust: 100%; }
+  h1, h2, h3 { color: var(--heading); text-wrap: balance; margin: 0; font-weight: 800; letter-spacing: -.01em; }
+  button { font: inherit; }
+  a { color: var(--blue); }
+
+  .app { min-height: 100%; display: flex; flex-direction: column; }
+  header.bar {
+    position: sticky; top: 0; z-index: 5;
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    padding: calc(10px + env(safe-area-inset-top)) 16px 10px;
+    background: var(--blue); color: #fff;
+  }
+  header .brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 18px; text-transform: uppercase; letter-spacing: .04em; }
+  header .brand span.mark { width: 14px; height: 14px; background: var(--yellow); border-radius: 0 5px 0 5px; display: inline-block; }
+  .hdr-btns { display: flex; gap: 8px; }
+  .icon-btn[aria-pressed="true"] { background: var(--yellow); color: #143E6F; border-color: var(--yellow); }
+  .guide-banner { display: none; align-items: center; gap: 12px; background: var(--yellow); color: #143E6F; border-radius: 0 12px 0 12px; padding: 12px 14px; font-weight: 600; cursor: pointer; border: 0; text-align: left; width: 100%; font-size: 16px; }
+  .guide-banner.show { display: flex; }
+  .guide-banner span.ic { font-size: 24px; }
+  .icon-btn { background: transparent; border: 1px solid rgba(255,255,255,.45); color: #fff; border-radius: var(--r); width: 40px; height: 40px; display: grid; place-items: center; cursor: pointer; }
+  .icon-btn:focus-visible, .btn:focus-visible, .card-btn:focus-visible, .seg button:focus-visible { outline: 3px solid var(--yellow); outline-offset: 2px; }
+
+  main { flex: 1; width: 100%; max-width: 680px; margin: 0 auto; padding: 18px 16px calc(28px + env(safe-area-inset-bottom)); }
+  .view { display: none; flex-direction: column; gap: 18px; }
+  .view.active { display: flex; }
+
+  .eyebrow { color: var(--steel); font-weight: 700; font-size: 13px; letter-spacing: .08em; text-transform: uppercase; }
+  .title { font-size: 32px; line-height: 1.05; }
+  .lead { color: var(--muted); margin: 0; }
+  .progress { display: flex; gap: 6px; }
+  .progress i { flex: 1; height: 5px; border-radius: 0 3px 0 3px; background: var(--line); }
+  .progress i.on { background: var(--yellow); }
+
+  .card { background: var(--surface); border: 1px solid var(--line); border-radius: 0 15px 0 15px; padding: 16px; }
+  .card.soft { background: var(--surface-2); border-color: transparent; }
+  .prompt-card { display: flex; gap: 14px; align-items: flex-start; border-left: 6px solid var(--yellow); }
+  .prompt-card svg { flex: none; width: 40px; height: 40px; color: var(--blue); }
+
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; width: 100%; padding: 14px 16px; border-radius: var(--r); border: 2px solid transparent; font-weight: 700; font-size: 17px; cursor: pointer; text-decoration: none; }
+  .btn.primary { background: var(--blue); color: #fff; border-color: var(--blue); }
+  .btn.secondary { background: transparent; color: var(--blue); border-color: var(--blue); }
+  .btn.yellow { background: var(--yellow); color: #143E6F; border-color: var(--yellow); }
+  .btn.ghost { background: transparent; color: var(--text); border-color: var(--line); }
+  .btn.link { background: none; color: var(--muted); padding: 8px; font-weight: 600; border: 0; }
+  .btn.small { width: auto; padding: 9px 14px; font-size: 15px; }
+  .btn[disabled] { opacity: .45; cursor: not-allowed; }
+  .btn-row { display: grid; gap: 10px; grid-template-columns: 1fr 1fr; }
+  @media (max-width: 420px) { .btn-row { grid-template-columns: 1fr; } }
+  .stack { display: flex; flex-direction: column; gap: 10px; }
+  .toolbar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; justify-content: space-between; }
+
+  .thumbs { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 10px; }
+  .thumb { position: relative; aspect-ratio: 1; border-radius: 0 10px 0 10px; overflow: hidden; background: var(--surface-2); border: 1px solid var(--line); }
+  .thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .thumb .badge { position: absolute; left: 6px; bottom: 6px; background: rgba(20,62,111,.85); color: #fff; font-size: 12px; padding: 2px 7px; border-radius: 0 6px 0 6px; }
+  .thumb .del { position: absolute; top: 4px; right: 4px; width: 28px; height: 28px; border-radius: 50%; border: 0; background: var(--blue); color: #fff; font-weight: 700; cursor: pointer; }
+
+  .section-h { display: flex; align-items: center; gap: 10px; font-size: 21px; }
+  .section-h::before { content: ""; width: 6px; height: 22px; background: var(--yellow); border-radius: 0 3px 0 3px; }
+
+  .list { display: flex; flex-direction: column; border: 1px solid var(--line); border-radius: 0 12px 0 12px; overflow: hidden; background: var(--surface); }
+  .list .row { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-top: 1px solid var(--line); }
+  .list .row:first-child { border-top: 0; }
+  .list .row .name { flex: 1; min-width: 0; font-weight: 500; }
+  .list .row .name small { display: block; color: var(--muted); font-size: 13px; font-weight: 400; }
+  .list .row .qty { color: var(--blue); font-weight: 700; white-space: nowrap; }
+  .list .row .x { border: 0; background: transparent; color: var(--muted); font-size: 20px; width: 34px; height: 34px; cursor: pointer; border-radius: var(--r); }
+  .list .row .x:hover { background: var(--surface-2); }
+  .group-h { display: flex; align-items: center; gap: 8px; font-weight: 700; color: var(--steel); font-size: 14px; text-transform: uppercase; letter-spacing: .06em; }
+
+  .add-row { display: flex; gap: 8px; }
+  .add-row input, .add-row select, .field input, .field select {
+    font: inherit; padding: 11px 12px; border-radius: var(--r); border: 1px solid var(--line); background: var(--surface-2); color: var(--text); min-width: 0;
+  }
+  .add-row input { flex: 1; }
+
+  .choice { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  @media (max-width: 420px) { .choice { grid-template-columns: 1fr; } }
+  .card-btn { background: var(--surface); border: 2px solid var(--line); border-radius: 0 15px 0 15px; padding: 16px 10px; text-align: center; cursor: pointer; color: var(--text); display: flex; flex-direction: column; gap: 6px; align-items: center; }
+  .card-btn[aria-pressed="true"] { border-color: var(--blue); background: var(--blue-soft); box-shadow: inset 0 -5px 0 var(--yellow); }
+  .card-btn .big { font-size: 36px; line-height: 1; }
+  .card-btn b { color: var(--heading); font-size: 17px; }
+  .card-btn small { color: var(--muted); font-size: 13px; }
+
+  .seg { display: inline-flex; border: 2px solid var(--blue); border-radius: var(--r); overflow: hidden; }
+  .seg button { border: 0; background: transparent; color: var(--blue); padding: 9px 18px; font-weight: 700; cursor: pointer; }
+  .seg button[aria-pressed="true"] { background: var(--blue); color: #fff; }
+
+  .stepper { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .stepper .ctl { display: inline-flex; align-items: center; border: 2px solid var(--blue); border-radius: var(--r); overflow: hidden; }
+  .stepper .ctl button { width: 44px; height: 42px; border: 0; background: var(--surface); color: var(--blue); font-size: 22px; font-weight: 700; cursor: pointer; }
+  .stepper .ctl output { min-width: 44px; text-align: center; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .mixbar { display: flex; height: 14px; border-radius: 0 7px 0 7px; overflow: hidden; border: 1px solid var(--line); }
+  .mixbar i { display: block; height: 100%; }
+  .mixbar .v { background: var(--veg); } .mixbar .m { background: var(--blue); }
+
+  .joke { background: var(--yellow-soft); border-left: 6px solid var(--yellow); border-radius: 0 12px 0 12px; padding: 14px 16px; text-align: left; width: 100%; }
+  .joke .eyebrow { color: var(--heading); }
+  .joke p { margin: 6px 0 10px; font-size: 18px; }
+  .saved { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; font-size: 14px; color: var(--muted); }
+  .loading { text-align: center; padding: 40px 10px; display: flex; flex-direction: column; gap: 14px; align-items: center; }
+  .spinner { width: 44px; height: 44px; border-radius: 50%; border: 4px solid var(--line); border-top-color: var(--yellow); border-right-color: var(--blue); animation: spin 1s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  @media (prefers-reduced-motion: reduce) { .spinner { animation-duration: 3s; } }
+
+  .sug { display: flex; flex-direction: column; gap: 10px; }
+  .sug .head { display: flex; gap: 10px; align-items: flex-start; }
+  .num { flex: none; width: 30px; height: 30px; border-radius: 0 9px 0 9px; background: var(--yellow); color: #143E6F; display: grid; place-items: center; font-weight: 800; }
+  .meta { display: flex; gap: 14px; flex-wrap: wrap; color: var(--muted); font-size: 15px; align-items: center; }
+  .pill { display: inline-block; font-size: 13px; font-weight: 700; padding: 2px 10px; border-radius: 0 8px 0 8px; background: var(--surface-2); color: var(--heading); }
+  .pill.veg { background: #E3F3E9; color: #1F5E3A; } .pill.meat { background: var(--blue-soft); color: var(--heading); }
+  :root[data-theme="dark"] .pill.veg { background: #1E3A2B; color: #9BDDB4; }
+  .tags b { font-size: 13px; text-transform: uppercase; letter-spacing: .04em; }
+  .tags .ok b { color: var(--veg); } .tags .miss b { color: var(--warn); }
+  .tags div { font-size: 15px; }
+
+  /* Rezeptansicht */
+  .recipe-title { font-size: 32px; line-height: 1.05; }
+  .infobar { display: grid; grid-template-columns: repeat(4, 1fr); background: var(--blue); color: #fff; border-radius: 0 15px 0 15px; padding: 14px 6px; }
+  .infobar div { text-align: center; display: flex; flex-direction: column; gap: 2px; border-left: 1px solid rgba(255,255,255,.25); padding: 0 4px; }
+  .infobar div:first-child { border-left: 0; }
+  .infobar b { font-size: 16px; font-variant-numeric: tabular-nums; }
+  .infobar small { color: rgba(255,255,255,.75); font-size: 11px; }
+  .infobar svg { width: 20px; height: 20px; color: var(--yellow); margin: 0 auto 2px; }
+  @media (max-width: 420px) { .infobar { grid-template-columns: repeat(2, 1fr); row-gap: 12px; } .infobar div:nth-child(3) { border-left: 0; } }
+  table.zutaten { width: 100%; border-collapse: collapse; border-radius: 0 12px 0 12px; overflow: hidden; border: 1px solid var(--line); }
+  table.zutaten td { padding: 9px 12px; vertical-align: top; }
+  table.zutaten tr:nth-child(even) td { background: var(--surface-2); }
+  table.zutaten tr:nth-child(odd) td { background: var(--surface); }
+  table.zutaten td.m { width: 34%; text-align: right; font-weight: 700; color: var(--heading); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  table.zutaten td small { display: block; color: var(--muted); font-size: 14px; }
+  .steps { display: flex; flex-direction: column; gap: 10px; }
+  .step { display: flex; gap: 14px; align-items: flex-start; text-align: left; width: 100%; background: var(--surface); border: 1px solid var(--line); border-radius: 0 12px 0 12px; padding: 14px; cursor: pointer; color: var(--text); }
+  .step .num { width: 32px; height: 32px; }
+  .step.done .num { background: var(--veg); color: #fff; }
+  .step.done p { color: var(--muted); text-decoration: line-through; }
+  .step.speaking, .sug.speaking { border-color: var(--yellow); box-shadow: 0 0 0 2px var(--yellow); }
+  .step p { margin: 0; flex: 1; }
+  .tips { display: flex; flex-direction: column; gap: 8px; }
+  .tips p { margin: 0; display: flex; gap: 10px; }
+  .hint { font-size: 14px; color: var(--muted); }
+  .error { background: #FDECEC; color: #8F1D22; border-left: 6px solid #8F1D22; border-radius: 0 10px 0 10px; padding: 12px 14px; font-weight: 600; display: none; }
+  .error.show { display: block; }
+  .modebar { font-size: 13px; color: var(--muted); display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+
+  /* Vorlese-Leiste */
+  .speechbar { position: fixed; left: 16px; right: 16px; bottom: calc(14px + env(safe-area-inset-bottom)); z-index: 20; display: none; align-items: center; gap: 10px;
+    background: var(--blue); color: #fff; border-radius: 0 14px 0 14px; padding: 10px 12px; box-shadow: 0 8px 20px rgba(0,0,0,.25); max-width: 648px; margin: 0 auto; }
+  .speechbar.show { display: flex; }
+  .speechbar .what { flex: 1; min-width: 0; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .speechbar button { border: 0; background: rgba(255,255,255,.14); color: #fff; width: 42px; height: 42px; border-radius: var(--r); font-size: 18px; cursor: pointer; }
+  .speechbar button.stop { background: var(--yellow); color: #143E6F; }
+  body.speaking main { padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
+
+  dialog { border: 0; border-radius: 0 16px 0 16px; padding: 0; max-width: 520px; width: calc(100% - 32px); background: var(--surface); color: var(--text); }
+  dialog::backdrop { background: rgba(20,62,111,.55); }
+  dialog .inner { padding: 20px; display: flex; flex-direction: column; gap: 14px; }
+  .field { display: flex; flex-direction: column; gap: 6px; }
+  .field label { font-weight: 700; color: var(--heading); }
+  .field input, .field select { width: 100%; }
+  .install { display: none; }
+  .install.show { display: block; }
+  .sr { position: absolute; left: -9999px; }
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="bar">
+    <div class="brand"><span class="mark"></span> Kühlschrank-Koch</div>
+    <div class="hdr-btns">
+    <button class="icon-btn" id="btn-guide" aria-label="Sprachführung ein- oder ausschalten" aria-pressed="true" title="Sprachführung">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H2v6h4l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M19 5a9 9 0 0 1 0 14"/></svg>
+    </button>
+    <button class="icon-btn" id="btn-settings" aria-label="Einstellungen" title="Einstellungen">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+    </button>
+    </div>
+  </header>
+
+  <main>
+    <div class="error" id="error" role="alert"></div>
+    <button class="guide-banner" id="guide-banner"><span class="ic">🔊</span><span>Sprachführung ist an. Tippe hier, dann sagt dir die App bei jedem Schritt, was zu tun ist.</span></button>
+    <div class="modebar" id="modebar"></div>
+    <div class="card soft install" id="install-hint">
+      <b>Als App installieren:</b> In Safari unten auf „Teilen“ tippen und „Zum Home-Bildschirm“ wählen. Danach startet Kühlschrank-Koch wie eine normale App.
+    </div>
+
+    <!-- Schritt 1 + 2: Aufnahmen -->
+    <section class="view" id="view-capture" aria-labelledby="capture-title">
+      <div class="progress" data-progress="1"></div>
+      <div>
+        <div class="eyebrow" id="capture-eyebrow">Schritt 1 von 5</div>
+        <h1 class="title" id="capture-title">Kühlschrank</h1>
+      </div>
+      <div class="card prompt-card">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2" width="14" height="20" rx="2"/><path d="M5 10h14M15 5v2M15 13v4"/></svg>
+        <p id="capture-text" style="margin:0"></p>
+      </div>
+      <div class="btn-row">
+        <label class="btn primary" for="file-photo">📷 Foto aufnehmen</label>
+        <label class="btn secondary" for="file-video">🎬 Video aufnehmen</label>
+      </div>
+      <input class="sr" type="file" id="file-photo" accept="image/*" capture="environment" multiple>
+      <input class="sr" type="file" id="file-video" accept="video/*" capture="environment">
+      <p class="hint" id="capture-hint">Die Kamera öffnet sich direkt. Mehrere Aufnahmen sind möglich; Videos werden automatisch in Einzelbilder zerlegt. Das Lautsprecher-Symbol oben schaltet die Sprachführung ein oder aus.</p>
+      <div id="thumbs-wrap" style="display:none">
+        <h2 class="section-h" id="thumbs-title">Aufnahmen</h2>
+        <div class="thumbs" id="thumbs" style="margin-top:10px"></div>
+        <div class="saved" style="margin-top:10px">
+          <span id="saved-info">💾 Aufnahmen werden auf diesem Gerät gespeichert.</span>
+          <button class="btn link small" id="btn-clear-location" style="padding:4px 8px">Alle Aufnahmen hier löschen</button>
+        </div>
+      </div>
+      <div class="stack" id="capture-nav"></div>
+    </section>
+
+    <!-- Laden -->
+    <section class="view" id="view-loading">
+      <div class="loading">
+        <div class="spinner" aria-hidden="true"></div>
+        <h2 id="loading-title">Bitte warten …</h2>
+        <p class="lead" id="loading-text"></p>
+        <div class="joke" id="joke-card">
+          <div class="eyebrow">Zur Überbrückung ein Witz</div>
+          <p id="joke-text"></p>
+          <button class="btn secondary small" id="btn-next-joke">😄 Noch einen</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Schritt 3: Zutaten -->
+    <section class="view" id="view-ingredients">
+      <div class="progress" data-progress="3"></div>
+      <div>
+        <div class="eyebrow">Schritt 3 von 5</div>
+        <h1 class="title">Vorhandene Zutaten</h1>
+      </div>
+      <div class="toolbar">
+        <p class="lead" style="flex:1;min-width:200px">Das wurde auf deinen Aufnahmen erkannt. Du kannst Einträge entfernen oder fehlende Zutaten ergänzen.</p>
+        <button class="btn secondary small" id="btn-read-ingredients">🔊 Liste vorlesen</button>
+      </div>
+      <div id="ingredient-groups" class="stack"></div>
+      <div class="card">
+        <h2 class="section-h" style="font-size:18px">Zutat ergänzen</h2>
+        <form class="add-row" id="add-form" style="margin-top:10px">
+          <input id="add-name" placeholder="z. B. Zwiebeln" autocomplete="off" aria-label="Zutat">
+          <select id="add-loc" aria-label="Lagerort"><option value="kuehlschrank">Kühlschrank</option><option value="speisekammer">Speisekammer</option></select>
+          <button class="btn primary" style="width:auto" type="submit" aria-label="Hinzufügen">+</button>
+        </form>
+      </div>
+      <button class="btn primary" id="btn-to-pref">Weiter: Gericht auswählen</button>
+      <button class="btn link" id="btn-restart-1">Neue Aufnahmen machen</button>
+    </section>
+
+    <!-- Schritt 4: Auswahl -->
+    <section class="view" id="view-pref">
+      <div class="progress" data-progress="4"></div>
+      <div>
+        <div class="eyebrow">Schritt 4 von 5</div>
+        <h1 class="title">Was soll es werden?</h1>
+      </div>
+      <h2 class="section-h">Art der Gerichte</h2>
+      <div class="choice" role="group" aria-label="Art der Gerichte">
+        <button class="card-btn" data-mode="vegetarisch" aria-pressed="false"><span class="big">🥦</span><b>Vegetarisch</b><small>Alle Vorschläge ohne Fleisch und Fisch</small></button>
+        <button class="card-btn" data-mode="mitFleisch" aria-pressed="true"><span class="big">🍖</span><b>Mit Fleisch</b><small>Alle Vorschläge mit Fleisch, Geflügel oder Fisch</small></button>
+        <button class="card-btn" data-mode="gemischt" aria-pressed="false"><span class="big">🥦🍖</span><b>Gemischt</b><small>Vegetarische und Fleischgerichte kombinieren</small></button>
+      </div>
+      <p class="hint" id="meat-hint" style="display:none">In den erkannten Zutaten ist kein Fleisch oder Fisch. Fleischgerichte führen Fleisch dann als fehlende Zutat an.</p>
+
+      <h2 class="section-h">Anzahl der Vorschläge</h2>
+      <div class="card stepper">
+        <span>Wie viele Rezepte sollen vorgeschlagen werden?</span>
+        <span class="seg" role="group" aria-label="Anzahl der Vorschläge">
+          <button data-count="3" aria-pressed="true">3</button>
+          <button data-count="4" aria-pressed="false">4</button>
+        </span>
+      </div>
+      <div class="card stack" id="mix-card" style="display:none">
+        <div class="stepper">
+          <span>🥦 Davon vegetarisch</span>
+          <span class="ctl"><button id="veg-minus" aria-label="Weniger vegetarische Gerichte">−</button><output id="veg-out">1</output><button id="veg-plus" aria-label="Mehr vegetarische Gerichte">+</button></span>
+        </div>
+        <div class="stepper">
+          <span>🍖 Mit Fleisch</span>
+          <output id="meat-out" style="font-weight:700;padding-right:10px">2</output>
+        </div>
+        <div class="mixbar" aria-hidden="true"><i class="v" id="mix-v"></i><i class="m" id="mix-m"></i></div>
+      </div>
+
+      <h2 class="section-h">Für wie viele Personen?</h2>
+      <div class="card stepper">
+        <span>👥 <b id="persons-label">2 Personen</b></span>
+        <span class="ctl"><button id="persons-minus" aria-label="Weniger Personen">−</button><output id="persons-out">2</output><button id="persons-plus" aria-label="Mehr Personen">+</button></span>
+      </div>
+      <p class="hint" id="pref-count"></p>
+      <button class="btn primary" id="btn-search">🔎 Rezepte suchen</button>
+      <button class="btn link" id="btn-back-ingredients">Zurück zu den Zutaten</button>
+    </section>
+
+    <!-- Schritt 5: Vorschläge -->
+    <section class="view" id="view-suggestions">
+      <div class="progress" data-progress="5"></div>
+      <div>
+        <div class="eyebrow">Schritt 5 von 5</div>
+        <h1 class="title">Rezeptvorschläge</h1>
+      </div>
+      <div class="toolbar">
+        <p class="lead" id="sug-lead" style="flex:1;min-width:200px"></p>
+        <button class="btn secondary small" id="btn-read-suggestions">🔊 Vorschläge vorlesen</button>
+      </div>
+      <div class="stack" id="sug-list"></div>
+      <button class="btn secondary" id="btn-search-again">Andere Vorschläge suchen</button>
+      <button class="btn link" id="btn-back-pref">Zurück</button>
+    </section>
+
+    <!-- Rezept -->
+    <section class="view" id="view-recipe">
+      <div>
+        <div class="eyebrow" id="r-category"></div>
+        <h1 class="recipe-title" id="r-title"></h1>
+        <p class="lead" id="r-desc"></p>
+      </div>
+      <div class="infobar">
+        <div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20 20 4M9 4l7 7"/></svg><b id="r-prep"></b><small>Zubereitungszeit</small></div>
+        <div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3c2 3 5 5 5 9a5 5 0 0 1-10 0c0-2 1-3 2-4 0 2 1 3 2 3 0-3 0-5 1-8z"/></svg><b id="r-cook"></b><small>Kochzeit</small></div>
+        <div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><b id="r-total"></b><small>Gesamtzeit</small></div>
+        <div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/></svg><b id="r-diff"></b><small>Schwierigkeit</small></div>
+      </div>
+      <div class="btn-row">
+        <button class="btn yellow" id="btn-read-recipe">🔊 Rezept vorlesen</button>
+        <button class="btn secondary" id="btn-read-steps">🔊 Nur Zubereitung vorlesen</button>
+      </div>
+      <h2 class="section-h" id="r-zutaten-h">Zutaten</h2>
+      <div class="stepper">
+        <span>Portionen anpassen</span>
+        <span class="ctl"><button id="r-minus" aria-label="Weniger Portionen">−</button><output id="r-portions">2</output><button id="r-plus" aria-label="Mehr Portionen">+</button></span>
+      </div>
+      <table class="zutaten" id="r-table"><tbody></tbody></table>
+      <h2 class="section-h">Zubereitung</h2>
+      <div class="steps" id="r-steps"></div>
+      <p class="hint">Tippe auf einen Schritt, um ihn als erledigt zu markieren. Mit „Nur Zubereitung vorlesen“ werden die Schritte einzeln vorgelesen und dabei hervorgehoben.</p>
+      <div id="r-tips-wrap" style="display:none">
+        <h2 class="section-h">Tipps</h2>
+        <div class="card soft tips" id="r-tips" style="margin-top:10px"></div>
+      </div>
+      <p class="hint" id="r-source"></p>
+      <div class="btn-row">
+        <button class="btn secondary" id="btn-share">Rezept teilen / kopieren</button>
+        <button class="btn ghost" id="btn-back-sug">Anderes Rezept</button>
+      </div>
+      <button class="btn link" id="btn-restart-2">Von vorne beginnen</button>
+    </section>
+  </main>
+
+  <!-- Vorlese-Leiste -->
+  <div class="speechbar" id="speechbar" role="region" aria-label="Vorlesen">
+    <span class="what" id="speech-what">Wird vorgelesen …</span>
+    <button id="speech-pause" aria-label="Pause">⏸</button>
+    <button class="stop" id="speech-stop" aria-label="Vorlesen beenden">⏹</button>
+  </div>
+</div>
+
+<!-- Gespeicherter Stand -->
+<dialog id="dlg-resume">
+  <div class="inner">
+    <h2 style="font-size:22px">Gespeicherten Stand gefunden</h2>
+    <p class="lead" id="resume-text"></p>
+    <div class="btn-row">
+      <button class="btn primary" id="btn-resume">Weiterarbeiten</button>
+      <button class="btn ghost" id="btn-discard">Löschen und neu beginnen</button>
+    </div>
+  </div>
+</dialog>
+
+<!-- Löschen bestätigen -->
+<dialog id="dlg-confirm">
+  <div class="inner">
+    <h2 style="font-size:22px" id="confirm-title">Wirklich löschen?</h2>
+    <p class="lead" id="confirm-text"></p>
+    <div class="btn-row">
+      <button class="btn primary" id="btn-confirm-yes">Ja, löschen</button>
+      <button class="btn ghost" id="btn-confirm-no">Abbrechen</button>
+    </div>
+  </div>
+</dialog>
+
+<!-- Einstellungen -->
+<dialog id="dlg-settings">
+  <div class="inner">
+    <h2 style="font-size:22px">Einstellungen</h2>
+    <p class="lead" id="settings-mode-text"></p>
+    <div class="field">
+      <label for="api-key">Anthropic API-Schlüssel (optional, für Websuche)</label>
+      <input id="api-key" type="password" placeholder="sk-ant-…" autocomplete="off" autocapitalize="off" spellcheck="false">
+      <span class="hint">Mit eigenem Schlüssel sucht die App live im Internet nach Rezepten. Der Schlüssel bleibt nur in diesem Browser gespeichert. Schlüssel erstellen unter <a href="https://console.anthropic.com/settings/keys" target="_blank" rel="noopener">console.anthropic.com</a>.</span>
+    </div>
+    <div class="field">
+      <label for="guide-on">Sprachführung</label>
+      <select id="guide-on">
+        <option value="on">An: Die App sagt bei jedem Schritt, was zu tun ist</option>
+        <option value="off">Aus: nur auf Wunsch vorlesen</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="speech-rate">Vorlesegeschwindigkeit</label>
+      <select id="speech-rate">
+        <option value="0.85">Langsam</option>
+        <option value="1" selected>Normal</option>
+        <option value="1.2">Schnell</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="speech-voice">Stimme</label>
+      <select id="speech-voice"><option value="">Automatisch (beste deutsche Stimme)</option></select>
+      <span class="hint" id="speech-support"></span>
+      <button class="btn secondary small" id="btn-test-voice" style="align-self:flex-start">🔊 Stimme testen</button>
+    </div>
+    <div class="card soft" id="voice-tip">
+      <b>Siri-ähnliche Stimme laden:</b> Apple gibt Siris eigene Stimme für Web-Apps nicht frei, aber die Premium-Stimmen klingen fast gleich.
+      Am iPhone unter <b>Einstellungen › Bedienungshilfen › Gesprochene Inhalte › Stimmen › Deutsch</b> zum Beispiel
+      „Anna (Premium)“, „Helena“ oder „Martin“ laden. Danach die App neu öffnen; sie wählt automatisch die hochwertigste Stimme.
+    </div>
+    <div class="field">
+      <label>Mit Siri starten</label>
+      <span class="hint">So startet „Hey Siri, Kühlschrank-Koch“ die App:</span>
+      <ol class="hint" style="margin:0;padding-left:20px;line-height:1.6">
+        <li>App-Link kopieren: <button class="btn link small" id="btn-copy-link" style="padding:2px 6px">📋 Link kopieren</button></li>
+        <li>Die App <b>Kurzbefehle</b> öffnen und oben rechts auf <b>+</b> tippen.</li>
+        <li>„Aktion hinzufügen“ › nach <b>„URL öffnen“</b> suchen und auswählen, den kopierten Link einfügen.</li>
+        <li>Oben auf den Namen tippen, <b>„Kühlschrank-Koch“</b> eingeben und auf „Fertig“.</li>
+        <li>Ab jetzt genügt: <b>„Hey Siri, Kühlschrank-Koch“</b>. Liegt die App am Home-Bildschirm, kannst du auch „Hey Siri, öffne Kühlschrank-Koch“ probieren.</li>
+      </ol>
+    </div>
+    <div class="field">
+      <label>Gespeicherte Aufnahmen und Zwischenstand</label>
+      <span class="hint" id="storage-info"></span>
+      <button class="btn ghost small" id="btn-clear-storage" style="align-self:flex-start">🗑 Alles Gespeicherte löschen</button>
+    </div>
+    <div class="btn-row">
+      <button class="btn primary" id="btn-save-settings">Speichern</button>
+      <button class="btn ghost" id="btn-close-settings">Schließen</button>
+    </div>
+  </div>
+</dialog>
+
+<script>
+(() => {
+  "use strict";
+
+  // ---------- Konfiguration ----------
+  const CONFIG = {
+    model: "claude-opus-5-5",
+    apiVersion: "2026-10-21",
+    endpoint: "https://api.anthropic.com/v1/messages",
+    refusalFallbacks: true,
+    maxImageDimension: 1200,
+    maxFramesPerVideo: 8,
+  };
+
+  const CATEGORIES = {
+    gemuese: "Gemüse", obst: "Obst", fleisch: "Fleisch & Geflügel", wurst: "Wurst & Schinken", fisch: "Fisch & Meeresfrüchte",
+    milchprodukte: "Milchprodukte & Käse", eier: "Eier", getreide: "Getreide, Nudeln & Reis", huelsenfruechte: "Hülsenfrüchte",
+    gewuerze: "Gewürze, Öle & Saucen", konserven: "Konserven & Vorräte", getraenke: "Getränke", sonstiges: "Sonstiges",
+  };
+  const MEAT = new Set(["fleisch", "wurst", "fisch"]);
+  const LOCATIONS = {
+    kuehlschrank: { title: "Kühlschrank", step: 1, text: "Bitte öffne jetzt deinen Kühlschrank und mache ein oder mehrere Fotos oder ein kurzes Video vom Inhalt. Achte darauf, dass alle Fächer und die Tür gut sichtbar sind." },
+    speisekammer: { title: "Speisekammer", step: 2, text: "Jetzt die Speisekammer oder den Vorratsschrank: Fotografiere oder filme Regale, Dosen, Nudeln, Reis, Gewürze und alles, was sonst noch vorrätig ist." },
+  };
+  const DIET_TEXT = {
+    vegetarisch: "VEGETARISCH: kein Fleisch, keine Wurst, kein Geflügel, kein Fisch. Eier und Milchprodukte sind erlaubt.",
+    mitFleisch: "MIT FLEISCH: ein klassisches Gericht mit Fleisch, Geflügel, Wurst oder Fisch.",
+  };
+  const DIET_LABEL = { vegetarisch: "Vegetarisch", mitFleisch: "Mit Fleisch" };
+
+  // ---------- JSON-Schemata ----------
+  const SCHEMA_INGREDIENTS = {
+    type: "object", additionalProperties: false, required: ["ingredients"],
+    properties: { ingredients: { type: "array", items: {
+      type: "object", additionalProperties: false, required: ["name", "quantity", "category"],
+      properties: {
+        name: { type: "string", description: "Deutscher Name der Zutat, z. B. 'Paprika', 'Vollmilch', 'Penne'" },
+        quantity: { type: "string", description: "Geschätzte Menge, z. B. '3 Stück', 'ca. 500 g'. Leer, wenn nicht erkennbar." },
+        category: { type: "string", enum: Object.keys(CATEGORIES) },
+      } } } },
+  };
+  const SCHEMA_SUGGESTIONS = {
+    type: "object", additionalProperties: false, required: ["recipes"],
+    properties: { recipes: { type: "array", items: {
+      type: "object", additionalProperties: false,
+      required: ["title", "diet", "summary", "sourceName", "sourceURL", "totalMinutes", "difficulty", "usedIngredients", "missingIngredients"],
+      properties: {
+        title: { type: "string" },
+        diet: { type: "string", enum: ["vegetarisch", "mitFleisch"], description: "vegetarisch = ohne Fleisch und Fisch; mitFleisch = mit Fleisch, Geflügel oder Fisch" },
+        summary: { type: "string", description: "2-3 Sätze: Was ist das Gericht, warum passt es zu den Zutaten." },
+        sourceName: { type: "string", description: "Name der Website, z. B. gutekueche.at" },
+        sourceURL: { type: "string", description: "Vollständige URL des gefundenen Rezepts" },
+        totalMinutes: { type: "integer" },
+        difficulty: { type: "string", enum: ["einfach", "mittel", "schwer"] },
+        usedIngredients: { type: "array", items: { type: "string" } },
+        missingIngredients: { type: "array", items: { type: "string" } },
+      } } } },
+  };
+  const SCHEMA_RECIPE = {
+    type: "object", additionalProperties: false,
+    required: ["title", "description", "category", "basePortions", "prepMinutes", "cookMinutes", "restMinutes", "difficulty", "ingredients", "steps", "tips", "sourceName", "sourceURL"],
+    properties: {
+      title: { type: "string" },
+      description: { type: "string", description: "Kurze appetitliche Einleitung, 1-2 Sätze" },
+      category: { type: "string", description: "z. B. Hauptspeise, Nudelgericht, Auflauf" },
+      basePortions: { type: "integer" },
+      prepMinutes: { type: "integer" }, cookMinutes: { type: "integer" }, restMinutes: { type: "integer" },
+      difficulty: { type: "string", enum: ["einfach", "mittel", "schwer"] },
+      ingredients: { type: "array", items: {
+        type: "object", additionalProperties: false, required: ["amount", "unit", "name", "note"],
+        properties: {
+          amount: { anyOf: [{ type: "number" }, { type: "null" }], description: "Zahl, oder null bei 'nach Belieben'" },
+          unit: { type: "string", description: "g, ml, EL, TL, Stk, Prise, Bund; leer wenn keine Einheit" },
+          name: { type: "string" },
+          note: { type: "string", description: "z. B. 'fein gehackt'; leer wenn nichts" },
+        } } },
+      steps: { type: "array", items: { type: "string" }, description: "Zubereitungsschritte in richtiger Reihenfolge, jeder Schritt ein vollständiger Absatz mit Temperaturen und Zeiten" },
+      tips: { type: "array", items: { type: "string" } },
+      sourceName: { type: "string" }, sourceURL: { type: "string" },
+    },
+  };
+
+  const SYS_RECOGNIZE = `Du bist ein Assistent, der Lebensmittel auf Fotos aus Kühlschränken und Speisekammern erkennt.
+Liste jede erkennbare Zutat genau einmal auf (Duplikate aus mehreren Bildern oder Videoframes zusammenfassen).
+Schätze Mengen, wenn sie erkennbar sind. Verwende deutsche, in Österreich übliche Bezeichnungen (Paradeiser, Erdäpfel, Topfen, Faschiertes, Schlagobers).
+Nicht-Lebensmittel ignorieren. Ordne jede Zutat einer Kategorie zu.`;
+
+  const SYS_SUGGEST = `Du bist ein österreichischer Koch-Assistent. Du bekommst eine Liste der Zutaten, die aktuell im Haushalt vorhanden sind.
+Suche passende Rezepte auf deutschsprachigen Rezeptseiten (bevorzugt gutekueche.at, ichkoche.at, chefkoch.de).
+Wähle Rezepte, die sich möglichst vollständig mit den vorhandenen Zutaten kochen lassen. Salz, Pfeffer, Öl und Wasser dürfen vorausgesetzt werden.
+Die Vorschläge sollen sich deutlich unterscheiden (Küche, Zubereitungsart). Halte dich exakt an die geforderte Anzahl und Aufteilung in vegetarische und Fleischgerichte und kennzeichne jedes Rezept im Feld diet.`;
+
+  const SYS_BUILD = `Du bist ein erfahrener Koch und schreibst Rezepte im Stil von gutekueche.at:
+- Zutatenliste mit genauen Mengen (Zahl + Einheit + Zutat), bezogen auf die angegebene Portionszahl
+- nummerierte, ausführliche Schritt-für-Schritt-Zubereitung für Anfänger (Temperaturen, Zeiten, Topfgrößen, Hinweise wie "bis goldbraun")
+- Zubereitungszeit, Kochzeit, Schwierigkeitsgrad, optional Tipps
+Nutze die Originalquelle als Grundlage und passe das Rezept an die vorhandenen Zutaten und die Personenzahl an. Österreichische Bezeichnungen verwenden.`;
+
+  // ---------- Witze zur Überbrückung ----------
+  const JOKES = [
+    "Warum hat der Koch den Kühlschrank angeschrien? Weil die Milch sauer war.",
+    "Was sagt die eine Nudel zur anderen? Al dente, Alter!",
+    "Treffen sich zwei Erdäpfel. Sagt der eine: Ich fühle mich heute so zerdrückt.",
+    "Warum weinen Zwiebeln nie? Weil sie es immer anderen überlassen.",
+    "Was ist grün und klopft an die Tür? Ein Klopfsalat.",
+    "Kommt ein Ei in die Pfanne. Sagt die Pfanne: Na, heute mal ganz schön aus der Schale gefallen?",
+    "Warum war der Käse so traurig? Er hatte ein Loch im Herzen.",
+    "Was macht ein Pirat am Herd? Er kocht Arrrrrrrrrrr-tischocken.",
+    "Sagt der Kochlöffel zur Gabel: Du hast heute aber viele Zacken.",
+    "Warum ging die Karotte zum Arzt? Sie hatte einen Spitz.",
+    "Was ist das Lieblingsgericht von Informatikern? Byte-Wurst.",
+    "Treffen sich zwei Brötchen in der Sauna. Sagt das eine: Puh, ist das heiß hier. Sagt das andere: Hilfe, ein sprechendes Brötchen!",
+    "Warum darf man keine Witze über Pizza machen? Weil sie zu käsig sind.",
+    "Was macht eine Tomate auf dem Motorrad? Ketchup!",
+    "Wie nennt man einen Bären ohne Zähne? Ein Gummibär.",
+    "Warum sind Köche so gute Musiker? Sie haben immer den richtigen Takt beim Rühren.",
+    "Was ist weiß und fliegt nach oben? Eine Schneeflocke, die die Nase voll hat.",
+    "Sagt der Kühlschrank zum Herd: Du bist mir zu heiß. Sagt der Herd: Und du bist mir zu cool.",
+    "Was sagt die Gurke zum Essig? Du machst mich sauer!",
+    "Warum hat der Pilz immer so viele Freunde? Weil er ein echter Champignon ist.",
+    "Treffen sich zwei Kerzen. Fragt die eine: Gehen wir heute aus?",
+    "Was sagt das Schnitzel zum Panierbrot? Ich fühle mich so eingewickelt.",
+    "Warum trägt der Koch keine Uhr? Weil er immer weiß, wann es Zeit zum Essen ist.",
+    "Wie nennt man einen schlafenden Dinosaurier in der Küche? Einen Kochsaurus Rex.",
+    "Fragt die Oma: Magst du noch Suppe? Sagt der Enkel: Nein danke, ich bin schon voll. Sagt die Oma: Dann nimm noch einen Nachtisch, der kommt woanders hin.",
+    "Was ist orange und läuft durch die Küche? Eine Rennkarotte.",
+    "Warum hat die Banane Sonnencreme aufgelegt? Damit sie nicht schält.",
+    "Was sagt der große Topf zum kleinen Topf? Du hast ja einen Deckel mehr als ich!",
+  ];
+  let jokeOrder = [], jokeTimer = null;
+  function nextJoke() {
+    if (!jokeOrder.length) { jokeOrder = JOKES.map((_, i) => i); for (let i = jokeOrder.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [jokeOrder[i], jokeOrder[j]] = [jokeOrder[j], jokeOrder[i]]; } }
+    return JOKES[jokeOrder.pop()];
+  }
+  function isLoading() { const a = document.querySelector(".view.active"); return !!a && a.id === "view-loading"; }
+  /** Zeigt einen Witz, liest ihn bei aktiver Sprachführung vor und holt nach einer Pause den nächsten, solange gewartet wird. */
+  function tellJoke(intro) {
+    if (!isLoading()) return;
+    speech.stop();           // beendet einen laufenden Witz; dessen Abschluss-Rückruf darf keinen neuen Timer hinterlassen
+    clearTimeout(jokeTimer);
+    const joke = nextJoke();
+    $("#joke-text").textContent = joke;
+    const schedule = (ms) => { clearTimeout(jokeTimer); jokeTimer = setTimeout(() => tellJoke(""), ms); };
+    if (guideEnabled() && state.interacted) {
+      const items = [];
+      if (intro) items.push({ text: intro });
+      items.push({ text: "Zur Überbrückung ein Witz: " + joke });
+      speech.speak(items, "Sprachführung", (item) => { if (item === null && isLoading()) schedule(5000); }, { bar: false, quiet: true });
+    } else {
+      schedule(12000);
+    }
+  }
+  function stopJokes() { clearTimeout(jokeTimer); jokeTimer = null; }
+
+  // ---------- Speicher: Aufnahmen und Zwischenstand im Gerät (IndexedDB) ----------
+  const store = (() => {
+    const DB = "kuehlschrankkoch", STORE = "session", KEY = "current";
+    let dbp = null;
+    function open() {
+      if (dbp) return dbp;
+      dbp = new Promise((resolve, reject) => {
+        if (!window.indexedDB) { reject(new Error("kein IndexedDB")); return; }
+        const req = indexedDB.open(DB, 1);
+        req.onupgradeneeded = () => { req.result.createObjectStore(STORE); };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+      return dbp;
+    }
+    async function tx(mode, fn) {
+      const db = await open();
+      return new Promise((resolve, reject) => {
+        const t = db.transaction(STORE, mode);
+        const req = fn(t.objectStore(STORE));
+        t.oncomplete = () => resolve(req && req.result);
+        t.onerror = () => reject(t.error);
+        t.onabort = () => reject(t.error);
+      });
+    }
+    return {
+      async save(data) { try { await tx("readwrite", (s) => s.put(data, KEY)); return true; } catch (e) { return false; } },
+      async load() { try { return await tx("readonly", (s) => s.get(KEY)); } catch (e) { return null; } },
+      async clear() { try { await tx("readwrite", (s) => s.delete(KEY)); } catch (e) {} },
+    };
+  })();
+  let persistTimer = null;
+  function snapshot() {
+    const media = {};
+    for (const loc of Object.keys(state.media)) media[loc] = state.media[loc].map((m) => ({ id: m.id, kind: m.kind, frames: m.frames, thumb: m.thumb || null }));
+    return {
+      savedAt: Date.now(), media, ingredients: state.ingredients,
+      mode: state.mode, count: state.count, vegCount: state.vegCount, persons: state.persons,
+      suggestions: state.suggestions, recipe: state.recipe, portions: state.portions, done: Array.from(state.done),
+    };
+  }
+  function hasWork() { return state.media.kuehlschrank.length || state.media.speisekammer.length || state.ingredients.length; }
+  /** Speichert den Stand kurz verzögert, damit mehrere Änderungen hintereinander nur einmal schreiben. */
+  function persist() {
+    clearTimeout(persistTimer);
+    persistTimer = setTimeout(async () => {
+      if (!hasWork()) { await store.clear(); updateSavedInfo(false); return; }
+      const ok = await store.save(snapshot());
+      updateSavedInfo(ok);
+    }, 400);
+  }
+  function updateSavedInfo(ok) {
+    const info = $("#saved-info");
+    if (info) info.textContent = ok ? `💾 Gespeichert ${new Date().toLocaleTimeString("de-AT", { hour: "2-digit", minute: "2-digit" })} Uhr auf diesem Gerät.` : "Aufnahmen werden auf diesem Gerät gespeichert.";
+  }
+  function describeSaved(d) {
+    const n = (d.media.kuehlschrank || []).length + (d.media.speisekammer || []).length;
+    const parts = [`${n} ${n === 1 ? "Aufnahme" : "Aufnahmen"}`];
+    if (d.ingredients && d.ingredients.length) parts.push(`${d.ingredients.length} Zutaten`);
+    if (d.suggestions && d.suggestions.length) parts.push(`${d.suggestions.length} Rezeptvorschläge`);
+    if (d.recipe) parts.push(`das Rezept „${d.recipe.title}“`);
+    const when = new Date(d.savedAt).toLocaleString("de-AT", { weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" });
+    return { when, summary: parts.join(", ") };
+  }
+  function restore(d) {
+    for (const loc of Object.keys(state.media)) {
+      state.media[loc] = (d.media[loc] || []).filter((m) => m && m.frames && m.frames.length).map((m) => ({ id: m.id || String(Math.random()), kind: m.kind, frames: m.frames || [], thumb: m.thumb || null, thumbURL: URL.createObjectURL(m.thumb || m.frames[0]) }));
+    }
+    state.ingredients = d.ingredients || [];
+    state.mode = d.mode || "mitFleisch"; state.count = d.count || 3; state.vegCount = d.vegCount || 1; state.persons = d.persons || 2;
+    state.suggestions = d.suggestions || []; state.recipe = d.recipe || null; state.portions = d.portions || 2; state.done = new Set(d.done || []);
+    if (state.recipe) renderRecipe();
+    else if (state.suggestions.length) renderSuggestions();
+    else if (state.ingredients.length) renderIngredients();
+    else { state.location = state.media.kuehlschrank.length ? "speisekammer" : "kuehlschrank"; renderCapture(); }
+  }
+  function openDialog(id) { const dlg = $(id); if (typeof dlg.showModal === "function") { if (!dlg.open) dlg.showModal(); } else dlg.setAttribute("open", ""); }
+  function closeDialog(id) { const dlg = $(id); if (dlg.open) dlg.close(); else dlg.removeAttribute("open"); }
+  let confirmAction = null;
+  function askConfirm(title, text, action) {
+    $("#confirm-title").textContent = title;
+    $("#confirm-text").textContent = text;
+    confirmAction = action;
+    openDialog("#dlg-confirm");
+  }
+  async function offerResume() {
+    const d = await store.load();
+    if (!d || !d.media) return;
+    const n = (d.media.kuehlschrank || []).length + (d.media.speisekammer || []).length;
+    if (!n && !(d.ingredients && d.ingredients.length)) return;
+    const { when, summary } = describeSaved(d);
+    $("#resume-text").textContent = `Vom ${when} sind gespeichert: ${summary}. Möchtest du damit weiterarbeiten oder alles löschen und neu beginnen?`;
+    $("#btn-resume").onclick = () => { closeDialog("#dlg-resume"); restore(d); updateSavedInfo(true); };
+    $("#btn-discard").onclick = async () => { closeDialog("#dlg-resume"); await store.clear(); restart(); };
+    openDialog("#dlg-resume");
+  }
+
+  // ---------- Zustand ----------
+  const state = {
+    location: "kuehlschrank",
+    media: { kuehlschrank: [], speisekammer: [] },
+    ingredients: [],
+    mode: "mitFleisch", count: 3, vegCount: 1, persons: 2,
+    suggestions: [], recipe: null, portions: 2, done: new Set(),
+    apiKey: "", sample: null, sampleChecked: false,
+    speechRate: 1, speechVoice: "",
+    guide: true, interacted: false, guideKey: "",
+  };
+  try {
+    state.apiKey = localStorage.getItem("kk_api_key") || "";
+    state.speechRate = Number(localStorage.getItem("kk_rate")) || 1;
+    state.speechVoice = localStorage.getItem("kk_voice") || "";
+    state.guide = localStorage.getItem("kk_guide") !== "off";
+  } catch (e) {}
+
+  const $ = (sel) => document.querySelector(sel);
+  const el = (tag, attrs = {}, children = []) => {
+    const n = document.createElement(tag);
+    for (const [k, v] of Object.entries(attrs)) {
+      if (v === null || v === undefined || v === false) continue;
+      if (k === "class") n.className = v;
+      else if (k === "text") n.textContent = v;
+      else if (k.startsWith("on")) n.addEventListener(k.slice(2), v);
+      else n.setAttribute(k, v);
+    }
+    for (const c of children) if (c) n.append(c);
+    return n;
+  };
+
+  // ---------- Anzeige ----------
+  function showView(id) {
+    const current = document.querySelector(".view.active");
+    if (!current || current.id !== id) { speech.stop(); stopJokes(); }
+    document.querySelectorAll(".view").forEach((v) => v.classList.toggle("active", v.id === id));
+    window.scrollTo({ top: 0 });
+  }
+  function showError(msg) {
+    const box = $("#error");
+    box.textContent = msg || "";
+    box.classList.toggle("show", !!msg);
+    if (msg) { window.scrollTo({ top: 0 }); guideSay("error-" + Date.now(), "Es gab ein Problem: " + msg, true); }
+  }
+  function showLoading(title, text) {
+    $("#loading-title").textContent = title;
+    $("#loading-text").textContent = text;
+    showView("view-loading");
+    state.guideKey = "loading-" + title;
+    tellJoke(`${title} ${text}`);
+  }
+  function renderProgress() {
+    document.querySelectorAll(".progress").forEach((p) => {
+      const n = Number(p.dataset.progress);
+      p.innerHTML = "";
+      for (let i = 1; i <= 5; i++) p.append(el("i", { class: i <= n ? "on" : "" }));
+    });
+  }
+  function formatMinutes(m) {
+    m = Number(m) || 0;
+    if (m <= 0) return "–";
+    if (m < 60) return `${m} min`;
+    const h = Math.floor(m / 60), r = m % 60;
+    return r ? `${h} h ${r} min` : `${h} h`;
+  }
+  function spokenMinutes(m) {
+    m = Number(m) || 0;
+    if (m <= 0) return "keine Angabe";
+    if (m < 60) return `${m} Minuten`;
+    const h = Math.floor(m / 60), r = m % 60;
+    const hs = h === 1 ? "eine Stunde" : `${h} Stunden`;
+    return r ? `${hs} und ${r} Minuten` : hs;
+  }
+  function formatAmount(v) {
+    const rounded = Math.round(v * 4) / 4;
+    const whole = Math.floor(rounded), frac = rounded - whole;
+    const f = { 0.25: "¼", 0.5: "½", 0.75: "¾" }[frac] || "";
+    if (whole === 0) return f || (v < 0.125 ? String(v).replace(".", ",") : "0");
+    return f ? `${whole} ${f}` : String(whole);
+  }
+  function personsText(n) { return `${n} ${n === 1 ? "Person" : "Personen"}`; }
+  function meatCount() { return state.mode === "gemischt" ? state.count - state.vegCount : (state.mode === "mitFleisch" ? state.count : 0); }
+  function vegCount() { return state.mode === "gemischt" ? state.vegCount : (state.mode === "vegetarisch" ? state.count : 0); }
+  function mixText() {
+    const v = vegCount(), m = meatCount();
+    if (state.mode === "vegetarisch") return `${state.count} vegetarische Gerichte`;
+    if (state.mode === "mitFleisch") return `${state.count} Gerichte mit Fleisch`;
+    return `${v} vegetarisch${v === 1 ? "es" : "e"} und ${m} Fleischgericht${m === 1 ? "" : "e"}`;
+  }
+
+  // ---------- Vorlesen (Web Speech API) ----------
+  const speech = (() => {
+    const synth = window.speechSynthesis;
+    const supported = !!synth && typeof SpeechSynthesisUtterance !== "undefined";
+    let queue = [], index = 0, active = false, paused = false, onItem = null, label = "";
+    const bar = () => $("#speechbar");
+
+    function germanVoices() {
+      if (!supported) return [];
+      return synth.getVoices().filter((v) => /^de/i.test(v.lang));
+    }
+    /** Bewertet eine Stimme: Premium vor Erweitert vor Standard, Österreichisch vor Deutsch, lokale Stimmen bevorzugt. */
+    function rankVoice(v) {
+      const id = `${v.name} ${v.voiceURI}`.toLowerCase();
+      let score = 0;
+      if (/premium/.test(id)) score += 400;
+      else if (/enhanced|erweitert|neural|natural/.test(id)) score += 300;
+      else if (/eloquence|compact/.test(id)) score -= 100;
+      else score += 100;
+      if (/de[-_]at/i.test(v.lang)) score += 60;
+      else if (/de[-_]de/i.test(v.lang)) score += 40;
+      if (v.localService) score += 20;
+      if (/siri/.test(id)) score += 500;
+      return score;
+    }
+    function bestVoice() {
+      const voices = germanVoices();
+      if (!voices.length) return null;
+      return voices.slice().sort((a, b) => rankVoice(b) - rankVoice(a))[0];
+    }
+    function qualityLabel(v) {
+      const id = `${v.name} ${v.voiceURI}`.toLowerCase();
+      if (/siri/.test(id)) return "Siri";
+      if (/premium/.test(id)) return "Premium";
+      if (/enhanced|erweitert|neural|natural/.test(id)) return "Erweitert";
+      if (/eloquence|compact/.test(id)) return "Einfach";
+      return "Standard";
+    }
+    function pickVoice() {
+      const voices = germanVoices();
+      if (!voices.length) return null;
+      if (state.speechVoice) { const v = voices.find((x) => x.name === state.speechVoice); if (v) return v; }
+      return bestVoice();
+    }
+    function next() {
+      if (!active || index >= queue.length) { finish(); return; }
+      const item = queue[index];
+      const u = new SpeechSynthesisUtterance(item.text);
+      u.lang = "de-AT";
+      const v = pickVoice();
+      if (v) u.voice = v;
+      u.rate = state.speechRate;
+      u.onstart = () => { if (onItem) onItem(item, index); };
+      u.onend = () => { index++; next(); };
+      u.onerror = (e) => { if (e.error === "interrupted" || e.error === "canceled") return; index++; next(); };
+      synth.speak(u);
+    }
+    function finish() {
+      active = false; paused = false; queue = []; index = 0;
+      if (onItem) onItem(null, -1);
+      onItem = null;
+      bar().classList.remove("show");
+      document.body.classList.remove("speaking");
+      $("#speech-pause").textContent = "⏸";
+    }
+    return {
+      supported,
+      voices: germanVoices,
+      bestVoice,
+      current: pickVoice,
+      qualityLabel,
+      rankVoice,
+      /** items: [{text, ref?}] */
+      speak(items, what, itemCallback, opts = {}) {
+        if (!supported) { if (!opts.quiet) showError("Vorlesen wird von diesem Browser nicht unterstützt."); return; }
+        this.stop();
+        queue = items.filter((i) => i && i.text && i.text.trim());
+        if (!queue.length) return;
+        index = 0; active = true; paused = false; onItem = itemCallback || null; label = what;
+        $("#speech-what").textContent = what;
+        if (opts.bar !== false) { bar().classList.add("show"); document.body.classList.add("speaking"); }
+        // iOS braucht manchmal einen resume() nach cancel()
+        try { synth.resume(); } catch (e) {}
+        next();
+      },
+      stop() {
+        if (!supported) return;
+        const wasActive = active;
+        active = false;
+        try { synth.cancel(); } catch (e) {}
+        if (wasActive) finish(); else { bar().classList.remove("show"); document.body.classList.remove("speaking"); }
+      },
+      togglePause() {
+        if (!supported || !active) return;
+        if (paused) { synth.resume(); paused = false; $("#speech-pause").textContent = "⏸"; $("#speech-what").textContent = label; }
+        else { synth.pause(); paused = true; $("#speech-pause").textContent = "▶"; $("#speech-what").textContent = "Pause: " + label; }
+      },
+    };
+  })();
+
+  // ---------- Sprachführung: die App sagt, was zu tun ist ----------
+  function guideEnabled() { return state.guide && speech.supported; }
+  /** Sagt einen Hinweis an. key verhindert Wiederholungen beim Neuzeichnen derselben Ansicht. */
+  function guideSay(key, text, force) {
+    if (!guideEnabled()) return;
+    if (!force && key && key === state.guideKey) return;
+    if (key) state.guideKey = key;
+    if (!state.interacted) return; // iOS erlaubt Sprachausgabe erst nach einer Berührung
+    speech.speak([{ text }], "Sprachführung", null, { bar: false, quiet: true });
+  }
+  function currentGuideText() {
+    const active = document.querySelector(".view.active");
+    const id = active ? active.id : "";
+    if (id === "view-capture") return captureGuideText();
+    if (id === "view-ingredients") return ingredientsGuideText();
+    if (id === "view-pref") return prefGuideText();
+    if (id === "view-suggestions") return suggestionsGuideText();
+    if (id === "view-recipe") return recipeGuideText();
+    if (id === "view-loading") return $("#loading-title").textContent + " " + $("#loading-text").textContent;
+    return "";
+  }
+  function captureGuideText() {
+    const n = state.media[state.location].length;
+    if (state.location === "kuehlschrank") {
+      return n === 0
+        ? "Schritt 1: der Kühlschrank. Bitte öffne deinen Kühlschrank und tippe auf Foto aufnehmen oder Video aufnehmen. Die Kamera öffnet sich direkt. Du kannst mehrere Aufnahmen machen. Danach tippe auf Weiter zur Speisekammer."
+        : `Du hast ${n} ${n === 1 ? "Aufnahme" : "Aufnahmen"} vom Kühlschrank${n === 1 ? ", sie wird auf diesem Gerät gespeichert" : ""}. Mache weitere Aufnahmen oder tippe auf Weiter zur Speisekammer.`;
+    }
+    return n === 0
+      ? "Schritt 2: die Speisekammer. Fotografiere oder filme jetzt deinen Vorratsschrank mit Dosen, Nudeln, Reis und Gewürzen. Wenn du keine Speisekammer hast, tippe auf Nur Kühlschrank auswerten."
+      : `Du hast ${n} ${n === 1 ? "Aufnahme" : "Aufnahmen"} von der Speisekammer. Mache weitere Aufnahmen oder tippe auf Zutaten erkennen.`;
+  }
+  function ingredientsGuideText() {
+    const k = state.ingredients.filter((i) => i.location === "kuehlschrank").length;
+    const s = state.ingredients.filter((i) => i.location === "speisekammer").length;
+    if (!state.ingredients.length) return "Es wurden keine Zutaten erkannt. Ergänze Zutaten unten im Feld oder mache neue Aufnahmen.";
+    return `Schritt 3. Ich habe ${state.ingredients.length} Zutaten erkannt, ${k} im Kühlschrank und ${s} in der Speisekammer. Prüfe die Liste: Falsches entfernst du mit dem Kreuz, Fehlendes trägst du unten ein. Tippe auf Liste vorlesen, um alles zu hören, oder auf Weiter: Gericht auswählen.`;
+  }
+  function prefGuideText() {
+    return "Schritt 4. Wähle, ob du vegetarische Gerichte, Gerichte mit Fleisch oder eine Mischung möchtest. Lege dann fest, ob drei oder vier Vorschläge gesucht werden, und stelle die Personenzahl ein. Tippe danach auf Rezepte suchen.";
+  }
+  function suggestionsGuideText() {
+    const titles = state.suggestions.map((s, i) => `${i + 1}: ${s.title}`).join(". ");
+    return `Schritt 5. Ich habe ${state.suggestions.length} Vorschläge gefunden. ${titles}. Tippe auf Vorschläge vorlesen für alle Details, oder wähle ein Rezept mit Dieses Rezept ausarbeiten.`;
+  }
+  function recipeGuideText() {
+    const r = state.recipe;
+    return `Das Rezept ist fertig: ${r.title} für ${personsText(state.persons)}, Gesamtzeit ${spokenMinutes(r.prepMinutes + r.cookMinutes + r.restMinutes)}. Tippe auf Rezept vorlesen, um Zutaten und Zubereitung zu hören, oder auf Nur Zubereitung vorlesen, dann führe ich dich Schritt für Schritt durch das Kochen. Mit den Plus- und Minus-Tasten passt du die Portionen an.`;
+  }
+  function renderGuideUI() {
+    $("#btn-guide").setAttribute("aria-pressed", String(state.guide));
+    $("#guide-banner").classList.toggle("show", guideEnabled() && !state.interacted);
+  }
+  function setGuide(on) {
+    state.guide = on;
+    try { localStorage.setItem("kk_guide", on ? "on" : "off"); } catch (e) {}
+    if (!on) speech.stop();
+    renderGuideUI();
+    if (on) { state.guideKey = ""; guideSay("toggle-" + Date.now(), "Sprachführung ist eingeschaltet. " + currentGuideText(), true); }
+  }
+
+  // ---------- Modus (Claude-Direktzugang oder eigener Schlüssel) ----------
+  async function getSample() {
+    if (state.sampleChecked) return state.sample;
+    state.sampleChecked = true;
+    try {
+      if (window.claude && typeof window.claude.use === "function") {
+        const s = await window.claude.use("sample");
+        if (s) {
+          let limits = null;
+          try { limits = await s.limits(); } catch (e) {}
+          state.sample = (limits && limits.images === false) ? null : s;
+        }
+      }
+    } catch (e) { state.sample = null; }
+    return state.sample;
+  }
+  function useOwnKey() { return !!state.apiKey; }
+  async function renderMode() {
+    const sample = await getSample();
+    const bar = $("#modebar");
+    bar.innerHTML = "";
+    if (useOwnKey()) {
+      bar.append(el("span", { class: "pill", text: "Eigener API-Schlüssel" }), el("span", { text: "Rezeptsuche live im Internet" }));
+    } else if (sample) {
+      bar.append(el("span", { class: "pill", text: "Claude-Direktzugang" }), el("span", { text: "ohne Schlüssel, Rezepte aus Claudes Wissen" }));
+    } else {
+      bar.append(el("span", { class: "pill", text: "Kein Zugang" }), el("span", { text: "Bitte API-Schlüssel in den Einstellungen eintragen." }));
+    }
+    $("#settings-mode-text").textContent = sample && !useOwnKey()
+      ? "Die App läuft gerade über den Claude-Direktzugang dieser Seite. Ein eigener Schlüssel ist nicht nötig, schaltet aber die Live-Websuche frei."
+      : "Die App braucht einen Anthropic-API-Schlüssel, um Zutaten zu erkennen und Rezepte zu suchen.";
+  }
+
+  // ---------- Claude-API (eigener Schlüssel) ----------
+  async function callAPI({ system, messages, tools = [], schema = null, effort = "medium", maxTokens = 16000 }) {
+    let attempts = 0;
+    let msgs = messages.slice();
+    while (true) {
+      attempts++;
+      const body = { model: CONFIG.model, max_tokens: maxTokens, system, messages: msgs, output_config: { effort } };
+      if (schema) body.output_config.format = { type: "json_schema", schema };
+      if (tools.length) body.tools = tools;
+      if (CONFIG.refusalFallbacks) body.fallbacks = "default";
+      const headers = {
+        "content-type": "application/json",
+        "x-api-key": state.apiKey,
+        "anthropic-version": CONFIG.apiVersion,
+        "anthropic-dangerous-direct-browser-access": "true",
+      };
+      if (CONFIG.refusalFallbacks) headers["anthropic-beta"] = "server-side-fallback-2026-07-01";
+      const res = await fetch(CONFIG.endpoint, { method: "POST", headers, body: JSON.stringify(body) });
+      if (!res.ok) {
+        let msg = await res.text();
+        try { msg = JSON.parse(msg).error.message || msg; } catch (e) {}
+        if (res.status === 401) msg = "Der API-Schlüssel wurde nicht akzeptiert. Bitte in den Einstellungen prüfen.";
+        throw new Error(`Anfrage an Claude fehlgeschlagen (HTTP ${res.status}): ${msg}`);
+      }
+      const data = await res.json();
+      const stop = data.stop_reason || "";
+      if (stop === "pause_turn" && attempts < 6) { msgs = msgs.concat([{ role: "assistant", content: data.content }]); continue; }
+      if (stop === "refusal") throw new Error("Claude hat die Anfrage abgelehnt: " + ((data.stop_details && data.stop_details.explanation) || "Sicherheitsrichtlinie"));
+      if (stop === "max_tokens") throw new Error("Die Antwort wurde abgeschnitten. Bitte noch einmal versuchen.");
+      return (data.content || []).filter((b) => b.type === "text").map((b) => b.text).join("");
+    }
+  }
+  function extractJSON(text) {
+    const s = text.indexOf("{"), e = text.lastIndexOf("}");
+    if (s < 0 || e <= s) throw new Error("Die Antwort enthielt kein lesbares Ergebnis.");
+    return JSON.parse(text.slice(s, e + 1));
+  }
+  async function blobToBase64(blob) {
+    const buf = await blob.arrayBuffer();
+    let bin = "";
+    const bytes = new Uint8Array(buf);
+    for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+    return btoa(bin);
+  }
+
+  // ---------- Claude über die Seite (sample) ----------
+  function schemaHint(schema) {
+    return `\n\nAntworte ausschließlich mit einem JSON-Objekt, das exakt diesem JSON-Schema entspricht (keine Erklärungen, kein Markdown):\n${JSON.stringify(schema)}`;
+  }
+  async function callSample(prompt, { images = [], schema, tier = "complex" }) {
+    const sample = await getSample();
+    const input = prompt + schemaHint(schema);
+    const opts = { modelTier: tier, cache: false };
+    if (images.length) opts.images = images;
+    try {
+      const value = await sample.json(input, opts);
+      if (value && typeof value === "object") return value;
+    } catch (e) {
+      if (e && e.code === "not_granted") throw new Error("Der Claude-Zugang dieser Seite wurde nicht freigegeben. Bitte die Anfrage erlauben oder einen eigenen API-Schlüssel eintragen.");
+      if (e && e.code === "rate_limited") throw new Error("Zu viele Anfragen in kurzer Zeit. Bitte kurz warten und erneut versuchen.");
+    }
+    const res = await sample(input, opts);
+    return extractJSON(res.text);
+  }
+
+  // ---------- Fachlogik ----------
+  function ingredientLines() {
+    return state.ingredients.map((i) => {
+      const loc = LOCATIONS[i.location].title;
+      return i.quantity ? `- ${i.name} (${i.quantity}) [${loc}]` : `- ${i.name} [${loc}]`;
+    }).join("\n");
+  }
+
+  async function recognize(blobs, location) {
+    if (!blobs.length) return [];
+    const intro = `Diese ${blobs.length} Aufnahme(n) zeigen den Inhalt von: ${LOCATIONS[location].title.toUpperCase()}. Erkenne alle Lebensmittel und Zutaten darauf und gib sie als Liste zurück.`;
+    let data;
+    if (useOwnKey()) {
+      const content = [];
+      for (const b of blobs) content.push({ type: "image", source: { type: "base64", media_type: "image/jpeg", data: await blobToBase64(b) } });
+      content.push({ type: "text", text: intro });
+      data = extractJSON(await callAPI({ system: SYS_RECOGNIZE, messages: [{ role: "user", content }], schema: SCHEMA_INGREDIENTS, effort: "medium" }));
+    } else {
+      data = await callSample(SYS_RECOGNIZE + "\n\n" + intro, { images: blobs, schema: SCHEMA_INGREDIENTS });
+    }
+    return (data.ingredients || []).map((i) => ({
+      id: crypto.randomUUID ? crypto.randomUUID() : String(Math.random()),
+      name: String(i.name || "").trim(), quantity: String(i.quantity || "").trim(),
+      category: CATEGORIES[i.category] ? i.category : "sonstiges", location,
+    })).filter((i) => i.name);
+  }
+
+  function mixRequest() {
+    const v = vegCount(), m = meatCount();
+    const parts = [];
+    if (v) parts.push(`${v} vegetarische(s) Gericht(e) (${DIET_TEXT.vegetarisch})`);
+    if (m) parts.push(`${m} Gericht(e) mit Fleisch (${DIET_TEXT.mitFleisch})`);
+    return `Gewünscht sind genau ${state.count} Rezeptvorschläge: ${parts.join(" und ")}.`;
+  }
+
+  async function findSuggestions() {
+    const prompt = `Vorhandene Zutaten:\n${ingredientLines()}\n\n${mixRequest()}\nDie Gerichte sind für ${personsText(state.persons)}.\n\nGib genau ${state.count} Rezeptvorschläge zurück und kennzeichne jeden im Feld diet.`;
+    let data;
+    if (useOwnKey()) {
+      data = extractJSON(await callAPI({
+        system: SYS_SUGGEST + "\nSuche mit der Websuche nach echten Rezepten und gib deren URL an.",
+        messages: [{ role: "user", content: prompt + "\nSuche im Internet nach passenden Rezepten." }],
+        tools: [{ type: "web_search_20260209", name: "web_search", max_uses: 8 }],
+        schema: SCHEMA_SUGGESTIONS, effort: "high",
+      }));
+    } else {
+      data = await callSample(SYS_SUGGEST + "\nDu hast keine Websuche: Schlage bekannte, typische Rezepte aus deinem Wissen vor. Als sourceURL gib einen Google-Suchlink der Form https://www.google.com/search?q=<Rezeptname>+rezept+gutekueche.at an.\n\n" + prompt, { schema: SCHEMA_SUGGESTIONS });
+    }
+    const list = (data.recipes || []).slice(0, state.count).map((r) => ({
+      title: r.title || "Rezept",
+      diet: r.diet === "vegetarisch" ? "vegetarisch" : (r.diet === "mitFleisch" ? "mitFleisch" : (state.mode === "vegetarisch" ? "vegetarisch" : "mitFleisch")),
+      summary: r.summary || "", sourceName: r.sourceName || "", sourceURL: r.sourceURL || "",
+      totalMinutes: Number(r.totalMinutes) || 0, difficulty: ["einfach", "mittel", "schwer"].includes(r.difficulty) ? r.difficulty : "mittel",
+      usedIngredients: r.usedIngredients || [], missingIngredients: r.missingIngredients || [],
+    }));
+    if (!list.length) throw new Error("Es wurden keine passenden Rezepte gefunden. Bitte Zutaten prüfen und erneut suchen.");
+    // vegetarische zuerst, dann Fleisch
+    return list.sort((a, b) => (a.diet === b.diet ? 0 : a.diet === "vegetarisch" ? -1 : 1));
+  }
+
+  async function buildRecipe(s) {
+    const prompt = `Gewähltes Rezept: ${s.title}\nQuelle: ${s.sourceName} – ${s.sourceURL}\nKurzbeschreibung: ${s.summary}\n\nVorhandene Zutaten im Haushalt:\n${ingredientLines()}\n\nErnährungswunsch: ${DIET_TEXT[s.diet]}\nPersonenzahl: ${state.persons} – alle Mengen für genau ${state.persons} Portionen angeben (basePortions = ${state.persons}).\n\nArbeite das vollständige Rezept mit Zutatenliste und genauer Kochanleitung aus.`;
+    let d;
+    if (useOwnKey()) {
+      d = extractJSON(await callAPI({
+        system: SYS_BUILD + "\nHole dir die Quellseite wenn möglich mit web_fetch.",
+        messages: [{ role: "user", content: prompt }],
+        tools: [{ type: "web_fetch_20260209", name: "web_fetch", max_uses: 4 }, { type: "web_search_20260209", name: "web_search", max_uses: 4 }],
+        schema: SCHEMA_RECIPE, effort: "high",
+      }));
+    } else {
+      d = await callSample(SYS_BUILD + "\n\n" + prompt, { schema: SCHEMA_RECIPE });
+    }
+    return {
+      title: d.title || s.title, description: d.description || "", category: d.category || "Hauptspeise", diet: s.diet,
+      basePortions: Math.max(1, Number(d.basePortions) || state.persons),
+      prepMinutes: Number(d.prepMinutes) || 0, cookMinutes: Number(d.cookMinutes) || 0, restMinutes: Number(d.restMinutes) || 0,
+      difficulty: ["einfach", "mittel", "schwer"].includes(d.difficulty) ? d.difficulty : "mittel",
+      ingredients: (d.ingredients || []).map((i) => ({ amount: typeof i.amount === "number" ? i.amount : null, unit: i.unit || "", name: i.name || "", note: i.note || "" })),
+      steps: d.steps || [], tips: d.tips || [],
+      sourceName: d.sourceName || s.sourceName, sourceURL: d.sourceURL || s.sourceURL,
+    };
+  }
+
+  // ---------- Medienverarbeitung ----------
+  function loadImage(blob) {
+    return new Promise((resolve, reject) => {
+      const url = URL.createObjectURL(blob);
+      const img = new Image();
+      img.onload = () => { URL.revokeObjectURL(url); resolve(img); };
+      img.onerror = () => { URL.revokeObjectURL(url); reject(new Error("Bild konnte nicht gelesen werden.")); };
+      img.src = url;
+    });
+  }
+  function canvasToJpeg(canvas, quality) { return new Promise((resolve) => canvas.toBlob((b) => resolve(b), "image/jpeg", quality)); }
+  function drawScaled(source, w, h, maxDim) {
+    const scale = Math.min(1, maxDim / Math.max(w, h));
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.max(1, Math.round(w * scale));
+    canvas.height = Math.max(1, Math.round(h * scale));
+    canvas.getContext("2d").drawImage(source, 0, 0, canvas.width, canvas.height);
+    return canvas;
+  }
+  async function processPhoto(file) {
+    const img = await loadImage(file);
+    const full = await canvasToJpeg(drawScaled(img, img.naturalWidth, img.naturalHeight, CONFIG.maxImageDimension), 0.72);
+    const thumb = await canvasToJpeg(drawScaled(img, img.naturalWidth, img.naturalHeight, 320), 0.7);
+    return { frames: [full], thumb };
+  }
+  function waitEvent(target, name, ms) {
+    return new Promise((resolve, reject) => {
+      const t = setTimeout(() => { cleanup(); reject(new Error("Zeitüberschreitung beim Lesen des Videos.")); }, ms);
+      const ok = () => { cleanup(); resolve(); };
+      const bad = () => { cleanup(); reject(new Error("Das Video konnte nicht gelesen werden.")); };
+      const cleanup = () => { clearTimeout(t); target.removeEventListener(name, ok); target.removeEventListener("error", bad); };
+      target.addEventListener(name, ok, { once: true });
+      target.addEventListener("error", bad, { once: true });
+    });
+  }
+  async function processVideo(file) {
+    const url = URL.createObjectURL(file);
+    const video = document.createElement("video");
+    video.muted = true; video.playsInline = true; video.setAttribute("playsinline", ""); video.preload = "auto";
+    video.src = url;
+    try {
+      await waitEvent(video, "loadedmetadata", 15000);
+      let duration = video.duration;
+      if (!isFinite(duration)) { video.currentTime = 1e6; await waitEvent(video, "seeked", 10000); duration = video.duration; }
+      if (!isFinite(duration) || duration <= 0) duration = 1;
+      const count = Math.max(1, Math.min(CONFIG.maxFramesPerVideo, Math.floor(duration / 1.5) + 1));
+      const frames = [];
+      let thumb = null;
+      for (let i = 0; i < count; i++) {
+        const t = count === 1 ? duration / 2 : (i + 0.5) * duration / count;
+        video.currentTime = Math.min(t, Math.max(0, duration - 0.05));
+        await waitEvent(video, "seeked", 10000);
+        const w = video.videoWidth, h = video.videoHeight;
+        if (!w || !h) continue;
+        frames.push(await canvasToJpeg(drawScaled(video, w, h, CONFIG.maxImageDimension), 0.72));
+        if (!thumb) thumb = await canvasToJpeg(drawScaled(video, w, h, 320), 0.7);
+      }
+      if (!frames.length) throw new Error("Aus dem Video konnten keine Bilder gewonnen werden.");
+      return { frames, thumb };
+    } finally {
+      video.removeAttribute("src"); video.load();
+      URL.revokeObjectURL(url);
+    }
+  }
+
+  // ---------- Aufnahme-Ansicht ----------
+  function renderCapture() {
+    const loc = LOCATIONS[state.location];
+    const list = state.media[state.location];
+    $("#capture-eyebrow").textContent = `Schritt ${loc.step} von 5`;
+    $("#capture-title").textContent = loc.title;
+    $("#capture-text").textContent = loc.text;
+    document.querySelectorAll(".progress").forEach((p) => { if (p.closest("#view-capture")) p.dataset.progress = String(loc.step); });
+    renderProgress();
+
+    const wrap = $("#thumbs-wrap"), thumbs = $("#thumbs");
+    thumbs.innerHTML = "";
+    wrap.style.display = list.length ? "block" : "none";
+    $("#thumbs-title").textContent = `Aufnahmen (${list.length})`;
+    for (const m of list) {
+      thumbs.append(el("div", { class: "thumb" }, [
+        el("img", { src: m.thumbURL, alt: m.kind === "video" ? "Video-Aufnahme" : "Foto" }),
+        m.kind === "video" ? el("span", { class: "badge", text: `Video · ${m.frames.length} Bilder` }) : null,
+        el("button", { class: "del", "aria-label": "Aufnahme entfernen", text: "×", onclick: () => removeMedia(m.id) }),
+      ]));
+    }
+
+    const nav = $("#capture-nav");
+    nav.innerHTML = "";
+    if (state.location === "kuehlschrank") {
+      nav.append(el("button", { class: "btn primary", text: "Weiter zur Speisekammer", disabled: list.length ? null : "", onclick: () => { state.location = "speisekammer"; renderCapture(); } }));
+      if (!list.length) nav.append(el("p", { class: "hint", text: "Mindestens eine Aufnahme vom Kühlschrank ist nötig." }));
+    } else {
+      nav.append(
+        el("button", { class: "btn primary", text: "Zutaten erkennen", disabled: list.length ? null : "", onclick: analyze }),
+        el("button", { class: "btn secondary", text: "Keine Speisekammer – nur Kühlschrank auswerten", onclick: analyze }),
+        el("button", { class: "btn link", text: "Zurück zum Kühlschrank", onclick: () => { state.location = "kuehlschrank"; renderCapture(); } }),
+      );
+    }
+    showView("view-capture");
+    guideSay(`capture-${state.location}-${list.length}`, captureGuideText());
+  }
+  function removeMedia(id) {
+    const list = state.media[state.location];
+    const idx = list.findIndex((m) => m.id === id);
+    if (idx >= 0) { URL.revokeObjectURL(list[idx].thumbURL); list.splice(idx, 1); }
+    persist();
+    renderCapture();
+  }
+  async function handleFiles(files, kind) {
+    showError("");
+    const hint = $("#capture-hint");
+    const old = hint.textContent;
+    hint.textContent = kind === "video" ? "Video wird in Einzelbilder zerlegt …" : "Fotos werden vorbereitet …";
+    try {
+      for (const file of files) {
+        const { frames, thumb } = kind === "video" ? await processVideo(file) : await processPhoto(file);
+        state.media[state.location].push({ id: String(Date.now() + Math.random()), kind, frames, thumb: thumb || frames[0], thumbURL: URL.createObjectURL(thumb || frames[0]) });
+        persist();
+      }
+    } catch (e) {
+      showError(e.message || String(e));
+    } finally {
+      hint.textContent = old;
+      renderCapture();
+    }
+  }
+
+  // ---------- Ablauf ----------
+  async function analyze() {
+    showError("");
+    if (!useOwnKey() && !(await getSample())) {
+      showError("Kein Zugang zu Claude. Bitte in den Einstellungen einen API-Schlüssel eintragen.");
+      openSettings();
+      return;
+    }
+    showLoading("Zutaten werden erkannt …", "Die Aufnahmen aus Kühlschrank und Speisekammer werden ausgewertet. Das dauert meist unter einer Minute.");
+    try {
+      const fridge = state.media.kuehlschrank.flatMap((m) => m.frames);
+      const pantry = state.media.speisekammer.flatMap((m) => m.frames);
+      const a = await recognize(fridge, "kuehlschrank");
+      const b = await recognize(pantry, "speisekammer");
+      state.ingredients = dedupe(a.concat(b));
+      persist();
+      renderIngredients();
+    } catch (e) {
+      renderCapture();
+      showError(e.message || String(e));
+    }
+  }
+  function dedupe(list) {
+    const seen = new Set(), out = [];
+    for (const i of list) {
+      const key = i.name.toLowerCase() + "|" + i.location;
+      if (!seen.has(key)) { seen.add(key); out.push(i); }
+    }
+    return out.sort((x, y) => (x.location + x.category + x.name).localeCompare(y.location + y.category + y.name, "de"));
+  }
+  function renderIngredients() {
+    renderProgress();
+    const wrap = $("#ingredient-groups");
+    wrap.innerHTML = "";
+    for (const loc of ["kuehlschrank", "speisekammer"]) {
+      const items = state.ingredients.filter((i) => i.location === loc);
+      if (!items.length) continue;
+      wrap.append(el("div", { class: "group-h", text: `${LOCATIONS[loc].title} (${items.length})` }));
+      const list = el("div", { class: "list" });
+      for (const i of items) {
+        list.append(el("div", { class: "row" }, [
+          el("div", { class: "name" }, [document.createTextNode(i.name), el("small", { text: CATEGORIES[i.category] })]),
+          i.quantity ? el("span", { class: "qty", text: i.quantity }) : null,
+          el("button", { class: "x", "aria-label": `${i.name} entfernen`, text: "×", onclick: () => { state.ingredients = state.ingredients.filter((x) => x.id !== i.id); persist(); renderIngredients(); } }),
+        ]));
+      }
+      wrap.append(list);
+    }
+    if (!state.ingredients.length) wrap.append(el("p", { class: "hint", text: "Es wurden keine Zutaten erkannt. Bitte Zutaten manuell ergänzen oder neue Aufnahmen machen." }));
+    $("#btn-to-pref").disabled = !state.ingredients.length;
+    $("#btn-read-ingredients").disabled = !state.ingredients.length || !speech.supported;
+    showView("view-ingredients");
+    guideSay("ingredients", ingredientsGuideText());
+  }
+  function readIngredients() {
+    const items = [];
+    for (const loc of ["kuehlschrank", "speisekammer"]) {
+      const list = state.ingredients.filter((i) => i.location === loc);
+      if (!list.length) continue;
+      items.push({ text: `Im ${LOCATIONS[loc].title}, ${list.length} Zutaten:` });
+      for (const i of list) items.push({ text: i.quantity ? `${i.name}, ${i.quantity}.` : `${i.name}.` });
+    }
+    items.push({ text: "Das war die Liste der vorhandenen Zutaten." });
+    speech.speak(items, "Zutatenliste wird vorgelesen");
+  }
+  function renderPref() {
+    renderProgress();
+    document.querySelectorAll(".card-btn[data-mode]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.mode === state.mode)));
+    document.querySelectorAll(".seg button[data-count]").forEach((b) => b.setAttribute("aria-pressed", String(Number(b.dataset.count) === state.count)));
+    const hasMeat = state.ingredients.some((i) => MEAT.has(i.category));
+    $("#meat-hint").style.display = meatCount() > 0 && !hasMeat ? "block" : "none";
+    const mix = state.mode === "gemischt";
+    $("#mix-card").style.display = mix ? "flex" : "none";
+    if (mix) {
+      state.vegCount = Math.min(Math.max(1, state.vegCount), state.count - 1);
+      $("#veg-out").textContent = String(state.vegCount);
+      $("#meat-out").textContent = `${state.count - state.vegCount}`;
+      $("#mix-v").style.width = `${(state.vegCount / state.count) * 100}%`;
+      $("#mix-m").style.width = `${((state.count - state.vegCount) / state.count) * 100}%`;
+    }
+    $("#persons-out").textContent = String(state.persons);
+    $("#persons-label").textContent = personsText(state.persons);
+    $("#pref-count").textContent = `Gesucht werden ${mixText()} für ${personsText(state.persons)} aus ${state.ingredients.length} Zutaten.`;
+    showView("view-pref");
+    guideSay("pref", prefGuideText());
+  }
+  async function search() {
+    showError("");
+    showLoading("Rezepte werden gesucht …", useOwnKey() ? `Im Internet wird nach ${mixText()} gesucht, die zu deinen Zutaten passen.` : `Claude stellt ${mixText()} zu deinen Zutaten zusammen.`);
+    try {
+      state.suggestions = await findSuggestions();
+      persist();
+      renderSuggestions();
+    } catch (e) {
+      renderPref();
+      showError(e.message || String(e));
+    }
+  }
+  function renderSuggestions() {
+    renderProgress();
+    $("#sug-lead").textContent = `${mixText()[0].toUpperCase() + mixText().slice(1)} · ${personsText(state.persons)}. Wähle ein Rezept, um die vollständige Anleitung zu erhalten.`;
+    const list = $("#sug-list");
+    list.innerHTML = "";
+    state.suggestions.forEach((s, idx) => {
+      const tags = el("div", { class: "tags stack", style: "gap:4px" });
+      if (s.usedIngredients.length) tags.append(el("div", { class: "ok" }, [el("b", { text: "Verwendet: " }), document.createTextNode(s.usedIngredients.join(", "))]));
+      if (s.missingIngredients.length) tags.append(el("div", { class: "miss" }, [el("b", { text: "Fehlt noch: " }), document.createTextNode(s.missingIngredients.join(", "))]));
+      list.append(el("article", { class: "card sug", id: `sug-${idx}` }, [
+        el("div", { class: "head" }, [el("span", { class: "num", text: String(idx + 1) }), el("h2", { style: "font-size:21px", text: s.title })]),
+        el("div", { class: "meta" }, [
+          el("span", { class: "pill " + (s.diet === "vegetarisch" ? "veg" : "meat"), text: (s.diet === "vegetarisch" ? "🥦 " : "🍖 ") + DIET_LABEL[s.diet] }),
+          el("span", { text: `⏱ ${formatMinutes(s.totalMinutes)}` }), el("span", { text: `📊 ${s.difficulty}` }),
+        ]),
+        el("p", { style: "margin:0", text: s.summary }),
+        tags,
+        s.sourceURL ? el("a", { href: s.sourceURL, target: "_blank", rel: "noopener", style: "font-size:14px", text: `Quelle: ${s.sourceName || s.sourceURL}` }) : null,
+        el("button", { class: "btn primary", text: "Dieses Rezept ausarbeiten", onclick: () => choose(s) }),
+      ]));
+    });
+    $("#btn-read-suggestions").disabled = !speech.supported;
+    showView("view-suggestions");
+    guideSay("suggestions-" + state.suggestions.map((s) => s.title).join("|"), suggestionsGuideText());
+  }
+  function readSuggestions() {
+    const items = [{ text: `${state.suggestions.length} Rezeptvorschläge für ${personsText(state.persons)}.` }];
+    state.suggestions.forEach((s, idx) => {
+      items.push({ ref: idx, text: `Vorschlag ${idx + 1}: ${s.title}. ${DIET_LABEL[s.diet]}, Gesamtzeit ${spokenMinutes(s.totalMinutes)}, Schwierigkeit ${s.difficulty}.` });
+      items.push({ ref: idx, text: s.summary });
+      if (s.missingIngredients.length) items.push({ ref: idx, text: `Es fehlt noch: ${s.missingIngredients.join(", ")}.` });
+    });
+    items.push({ text: "Wähle ein Rezept, um die vollständige Anleitung zu erhalten." });
+    speech.speak(items, "Vorschläge werden vorgelesen", (item) => {
+      document.querySelectorAll(".sug").forEach((c) => c.classList.remove("speaking"));
+      if (item && item.ref != null) { const c = $(`#sug-${item.ref}`); if (c) { c.classList.add("speaking"); c.scrollIntoView({ block: "nearest", behavior: "smooth" }); } }
+    });
+  }
+  async function choose(s) {
+    showError("");
+    showLoading("Rezept wird ausgearbeitet …", `Zutatenliste für ${personsText(state.persons)} und Schritt-für-Schritt-Anleitung werden erstellt.`);
+    try {
+      state.recipe = await buildRecipe(s);
+      state.portions = state.recipe.basePortions;
+      state.done = new Set();
+      persist();
+      renderRecipe();
+    } catch (e) {
+      renderSuggestions();
+      showError(e.message || String(e));
+    }
+  }
+  function amountText(i) {
+    const r = state.recipe;
+    const amount = i.amount == null ? "" : formatAmount(i.amount * state.portions / r.basePortions);
+    const unit = (i.unit || "").trim();
+    return [amount, unit].filter(Boolean).join(" ") || "–";
+  }
+  function spokenAmount(i) {
+    const t = amountText(i);
+    if (t === "–") return "nach Belieben";
+    return t.replace("¼", " ein Viertel").replace("½", " einhalb").replace("¾", " dreiviertel")
+      .replace(/\bEL\b/, "Esslöffel").replace(/\bTL\b/, "Teelöffel").replace(/\bStk\.?\b/, "Stück").replace(/\bg\b/, "Gramm").replace(/\bkg\b/, "Kilogramm").replace(/\bml\b/, "Milliliter").replace(/\bl\b/, "Liter").trim();
+  }
+  function renderRecipe(keepSpeech) {
+    const r = state.recipe;
+    $("#r-category").textContent = `${r.category.toUpperCase()} · ${DIET_LABEL[r.diet] || ""}`;
+    $("#r-title").textContent = r.title;
+    $("#r-desc").textContent = r.description;
+    $("#r-prep").textContent = formatMinutes(r.prepMinutes);
+    $("#r-cook").textContent = formatMinutes(r.cookMinutes);
+    $("#r-total").textContent = formatMinutes(r.prepMinutes + r.cookMinutes + r.restMinutes);
+    $("#r-diff").textContent = r.difficulty;
+    $("#r-zutaten-h").textContent = `Zutaten für ${state.portions} ${state.portions === 1 ? "Portion" : "Portionen"}`;
+    $("#r-portions").textContent = String(state.portions);
+    const tbody = $("#r-table tbody");
+    tbody.innerHTML = "";
+    for (const i of r.ingredients) {
+      tbody.append(el("tr", {}, [el("td", { class: "m", text: amountText(i) }), el("td", {}, [document.createTextNode(i.name), i.note ? el("small", { text: i.note }) : null])]));
+    }
+    const steps = $("#r-steps");
+    steps.innerHTML = "";
+    r.steps.forEach((s, idx) => {
+      const done = state.done.has(idx);
+      steps.append(el("button", { class: "step" + (done ? " done" : ""), id: `step-${idx}`, "aria-pressed": String(done), onclick: () => { state.done.has(idx) ? state.done.delete(idx) : state.done.add(idx); persist(); renderRecipe(true); } }, [
+        el("span", { class: "num", text: String(idx + 1) }), el("p", { text: s }),
+      ]));
+    });
+    $("#r-tips-wrap").style.display = r.tips.length ? "block" : "none";
+    const tips = $("#r-tips");
+    tips.innerHTML = "";
+    for (const t of r.tips) tips.append(el("p", {}, [el("span", { text: "💡" }), document.createTextNode(t)]));
+    const src = $("#r-source");
+    src.innerHTML = "";
+    if (r.sourceURL) src.append(document.createTextNode("Originalrezept: "), el("a", { href: r.sourceURL, target: "_blank", rel: "noopener", text: r.sourceName || r.sourceURL }));
+    $("#btn-read-recipe").disabled = !speech.supported;
+    $("#btn-read-steps").disabled = !speech.supported;
+    if (!keepSpeech) { showView("view-recipe"); guideSay("recipe-" + r.title, recipeGuideText()); }
+  }
+  function stepItems() {
+    return state.recipe.steps.map((s, idx) => ({ ref: idx, text: `Schritt ${idx + 1}. ${s}` }));
+  }
+  function highlightStep(item) {
+    document.querySelectorAll(".step").forEach((c) => c.classList.remove("speaking"));
+    if (item && item.ref != null) { const c = $(`#step-${item.ref}`); if (c) { c.classList.add("speaking"); c.scrollIntoView({ block: "center", behavior: "smooth" }); } }
+  }
+  function readRecipe() {
+    const r = state.recipe;
+    const items = [
+      { text: `${r.title}. ${r.description}` },
+      { text: `Zubereitungszeit ${spokenMinutes(r.prepMinutes)}, Kochzeit ${spokenMinutes(r.cookMinutes)}, Gesamtzeit ${spokenMinutes(r.prepMinutes + r.cookMinutes + r.restMinutes)}. Schwierigkeit: ${r.difficulty}.` },
+      { text: `Zutaten für ${state.portions} ${state.portions === 1 ? "Portion" : "Portionen"}:` },
+    ];
+    for (const i of r.ingredients) items.push({ text: `${spokenAmount(i)} ${i.name}${i.note ? ", " + i.note : ""}.` });
+    items.push({ text: "Zubereitung:" });
+    items.push(...stepItems());
+    if (r.tips.length) { items.push({ text: "Tipps:" }); for (const t of r.tips) items.push({ text: t }); }
+    items.push({ text: "Gutes Gelingen und Mahlzeit!" });
+    speech.speak(items, "Rezept wird vorgelesen", highlightStep);
+  }
+  function readSteps() {
+    speech.speak(stepItems(), "Zubereitung wird vorgelesen", highlightStep);
+  }
+  function shareText() {
+    const r = state.recipe;
+    const lines = [r.title, "", `Zubereitungszeit: ${formatMinutes(r.prepMinutes)} · Kochzeit: ${formatMinutes(r.cookMinutes)} · Gesamt: ${formatMinutes(r.prepMinutes + r.cookMinutes + r.restMinutes)} · ${r.difficulty}`, "", `Zutaten für ${state.portions} Portionen:`];
+    for (const i of r.ingredients) lines.push(`- ${amountText(i)} ${i.name}${i.note ? ` (${i.note})` : ""}`);
+    lines.push("", "Zubereitung:");
+    r.steps.forEach((s, idx) => lines.push(`${idx + 1}. ${s}`));
+    if (r.sourceURL) lines.push("", `Quelle: ${r.sourceURL}`);
+    return lines.join("\n");
+  }
+  async function share() {
+    const text = shareText();
+    try {
+      if (navigator.share) { await navigator.share({ title: state.recipe.title, text }); return; }
+    } catch (e) { if (e && e.name === "AbortError") return; }
+    try {
+      await navigator.clipboard.writeText(text);
+      const b = $("#btn-share"); const old = b.textContent; b.textContent = "In die Zwischenablage kopiert"; setTimeout(() => { b.textContent = old; }, 2000);
+    } catch (e) {
+      showError("Teilen ist hier nicht möglich. Du kannst den Text markieren und kopieren.");
+    }
+  }
+  function restart() {
+    for (const loc of Object.keys(state.media)) { state.media[loc].forEach((m) => URL.revokeObjectURL(m.thumbURL)); state.media[loc] = []; }
+    state.ingredients = []; state.suggestions = []; state.recipe = null; state.done = new Set();
+    state.location = "kuehlschrank";
+    state.guideKey = "";
+    store.clear();
+    updateSavedInfo(false);
+    showError("");
+    renderCapture();
+  }
+  function confirmRestart() {
+    if (!hasWork()) { restart(); return; }
+    askConfirm("Von vorne beginnen?", "Alle Aufnahmen, die Zutatenliste und das Rezept werden von diesem Gerät gelöscht.", restart);
+  }
+
+  // ---------- Einstellungen ----------
+  function fillVoices() {
+    const sel = $("#speech-voice");
+    const current = state.speechVoice;
+    const voices = speech.voices().slice().sort((a, b) => speech.rankVoice(b) - speech.rankVoice(a));
+    const best = speech.bestVoice();
+    sel.innerHTML = "";
+    sel.append(el("option", { value: "", text: best ? `Automatisch: ${best.name} (${speech.qualityLabel(best)})` : "Automatisch (beste deutsche Stimme)" }));
+    for (const v of voices) sel.append(el("option", { value: v.name, text: `${v.name} · ${speech.qualityLabel(v)} · ${v.lang}` }));
+    sel.value = current;
+    if (sel.value !== current) sel.value = "";
+    const used = speech.current();
+    const hasGood = voices.some((v) => /Premium|Erweitert|Siri/.test(speech.qualityLabel(v)));
+    $("#speech-support").textContent = !speech.supported
+      ? "Dieser Browser unterstützt kein Vorlesen."
+      : !voices.length
+        ? "Es wurde noch keine deutsche Stimme gefunden. Bitte wie unten beschrieben eine Stimme laden."
+        : `${voices.length} deutsche Stimme(n) gefunden. Verwendet wird: ${used ? used.name + " (" + speech.qualityLabel(used) + ")" : "–"}.${hasGood ? "" : " Für eine natürlichere Stimme eine Premium-Stimme laden, siehe unten."}`;
+    $("#voice-tip").style.display = hasGood ? "none" : "block";
+    $("#btn-test-voice").disabled = !speech.supported || !voices.length;
+  }
+  function testVoice() {
+    const name = $("#speech-voice").value;
+    const prev = state.speechVoice, prevRate = state.speechRate;
+    state.speechVoice = name; state.speechRate = Number($("#speech-rate").value) || 1;
+    const v = speech.current();
+    speech.speak([{ text: `Servus! Ich bin ${v ? v.name : "deine Stimme"} und lese dir Zutaten und Rezepte vor. Zwei Esslöffel Öl in der Pfanne erhitzen, die Zwiebeln glasig anschwitzen.` }], "Stimmprobe", null, { bar: false, quiet: true });
+    state.speechVoice = prev; state.speechRate = prevRate;
+    if (v) $("#speech-support").textContent = `Stimmprobe mit ${v.name} (${speech.qualityLabel(v)}).`;
+  }
+  async function copyAppLink() {
+    const url = location.href.split("#")[0];
+    const b = $("#btn-copy-link"); const old = b.textContent;
+    try { await navigator.clipboard.writeText(url); b.textContent = "✅ Link kopiert"; }
+    catch (e) { b.textContent = "Kopieren nicht möglich"; }
+    setTimeout(() => { b.textContent = old; }, 2500);
+  }
+  function openSettings() {
+    $("#api-key").value = state.apiKey;
+    $("#speech-rate").value = String(state.speechRate);
+    $("#guide-on").value = state.guide ? "on" : "off";
+    const n = state.media.kuehlschrank.length + state.media.speisekammer.length;
+    $("#storage-info").textContent = hasWork()
+      ? `Derzeit gespeichert: ${n} Aufnahmen, ${state.ingredients.length} Zutaten${state.recipe ? ", ein Rezept" : ""}. Die Daten bleiben nur auf diesem Gerät.`
+      : "Derzeit ist nichts gespeichert. Aufnahmen und Zwischenstand werden automatisch auf diesem Gerät abgelegt.";
+    $("#btn-clear-storage").disabled = !hasWork();
+    fillVoices();
+    renderMode();
+    const dlg = $("#dlg-settings");
+    if (typeof dlg.showModal === "function") dlg.showModal(); else dlg.setAttribute("open", "");
+  }
+  function closeSettings() { const dlg = $("#dlg-settings"); if (dlg.open) dlg.close(); else dlg.removeAttribute("open"); }
+  if (speech.supported && "onvoiceschanged" in window.speechSynthesis) {
+    window.speechSynthesis.onvoiceschanged = () => { if ($("#dlg-settings").open) fillVoices(); };
+  }
+
+  // ---------- Verdrahtung ----------
+  $("#file-photo").addEventListener("change", (e) => { const files = Array.from(e.target.files || []); e.target.value = ""; if (files.length) handleFiles(files, "photo"); });
+  $("#file-video").addEventListener("change", (e) => { const files = Array.from(e.target.files || []); e.target.value = ""; if (files.length) handleFiles(files, "video"); });
+  $("#add-form").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const name = $("#add-name").value.trim();
+    if (!name) return;
+    state.ingredients.push({ id: String(Date.now()), name, quantity: "", category: "sonstiges", location: $("#add-loc").value });
+    $("#add-name").value = "";
+    persist();
+    renderIngredients();
+  });
+  $("#btn-to-pref").addEventListener("click", renderPref);
+  $("#btn-restart-1").addEventListener("click", confirmRestart);
+  $("#btn-restart-2").addEventListener("click", confirmRestart);
+  $("#btn-next-joke").addEventListener("click", () => tellJoke(""));
+  $("#btn-clear-location").addEventListener("click", () => {
+    const loc = LOCATIONS[state.location].title;
+    askConfirm(`Aufnahmen löschen?`, `Alle Aufnahmen aus dem Bereich ${loc} werden gelöscht.`, () => {
+      state.media[state.location].forEach((m) => URL.revokeObjectURL(m.thumbURL));
+      state.media[state.location] = [];
+      persist();
+      renderCapture();
+    });
+  });
+  $("#btn-clear-storage").addEventListener("click", () => {
+    closeSettings();
+    askConfirm("Alles Gespeicherte löschen?", "Aufnahmen, Zutatenliste, Vorschläge und Rezept werden von diesem Gerät entfernt. Der API-Schlüssel bleibt erhalten.", restart);
+  });
+  $("#btn-confirm-yes").addEventListener("click", () => { closeDialog("#dlg-confirm"); const a = confirmAction; confirmAction = null; if (a) a(); });
+  $("#btn-confirm-no").addEventListener("click", () => { closeDialog("#dlg-confirm"); confirmAction = null; });
+  $("#btn-read-ingredients").addEventListener("click", readIngredients);
+  $("#btn-read-suggestions").addEventListener("click", readSuggestions);
+  $("#btn-read-recipe").addEventListener("click", readRecipe);
+  $("#btn-read-steps").addEventListener("click", readSteps);
+  $("#speech-pause").addEventListener("click", () => speech.togglePause());
+  $("#speech-stop").addEventListener("click", () => speech.stop());
+  document.querySelectorAll(".card-btn[data-mode]").forEach((b) => b.addEventListener("click", () => { state.mode = b.dataset.mode; renderPref(); }));
+  document.querySelectorAll(".seg button[data-count]").forEach((b) => b.addEventListener("click", () => { state.count = Number(b.dataset.count); renderPref(); }));
+  $("#veg-minus").addEventListener("click", () => { state.vegCount = Math.max(1, state.vegCount - 1); renderPref(); });
+  $("#veg-plus").addEventListener("click", () => { state.vegCount = Math.min(state.count - 1, state.vegCount + 1); renderPref(); });
+  $("#persons-minus").addEventListener("click", () => { state.persons = Math.max(1, state.persons - 1); renderPref(); });
+  $("#persons-plus").addEventListener("click", () => { state.persons = Math.min(12, state.persons + 1); renderPref(); });
+  $("#btn-search").addEventListener("click", search);
+  $("#btn-search-again").addEventListener("click", search);
+  $("#btn-back-ingredients").addEventListener("click", renderIngredients);
+  $("#btn-back-pref").addEventListener("click", renderPref);
+  $("#btn-back-sug").addEventListener("click", renderSuggestions);
+  $("#r-minus").addEventListener("click", () => { state.portions = Math.max(1, state.portions - 1); renderRecipe(true); });
+  $("#r-plus").addEventListener("click", () => { state.portions = Math.min(24, state.portions + 1); renderRecipe(true); });
+  $("#btn-share").addEventListener("click", share);
+  $("#btn-settings").addEventListener("click", openSettings);
+  $("#btn-test-voice").addEventListener("click", testVoice);
+  $("#btn-copy-link").addEventListener("click", copyAppLink);
+  $("#speech-voice").addEventListener("change", () => { /* Auswahl greift sofort beim Testen, gespeichert wird mit "Speichern" */ });
+  $("#btn-close-settings").addEventListener("click", closeSettings);
+  $("#btn-save-settings").addEventListener("click", () => {
+    state.apiKey = $("#api-key").value.trim();
+    state.speechRate = Number($("#speech-rate").value) || 1;
+    state.speechVoice = $("#speech-voice").value || "";
+    const guideOn = $("#guide-on").value === "on";
+    try {
+      if (state.apiKey) localStorage.setItem("kk_api_key", state.apiKey); else localStorage.removeItem("kk_api_key");
+      localStorage.setItem("kk_rate", String(state.speechRate));
+      localStorage.setItem("kk_voice", state.speechVoice);
+    } catch (e) {}
+    closeSettings();
+    renderMode();
+    if (guideOn !== state.guide) setGuide(guideOn); else renderGuideUI();
+  });
+  window.addEventListener("pagehide", () => speech.stop());
+  $("#btn-guide").addEventListener("click", () => setGuide(!state.guide));
+  $("#guide-banner").addEventListener("click", () => {
+    state.interacted = true;
+    renderGuideUI();
+    state.guideKey = "";
+    guideSay("banner-" + Date.now(), currentGuideText(), true);
+  });
+  // Erste Berührung irgendwo auf der Seite schaltet die Sprachausgabe frei (iOS-Vorgabe)
+  const firstTouch = () => {
+    if (state.interacted) return;
+    state.interacted = true;
+    renderGuideUI();
+    if (speech.supported) { try { window.speechSynthesis.getVoices(); } catch (e) {} }
+  };
+  document.addEventListener("pointerdown", firstTouch, { capture: true });
+  document.addEventListener("keydown", firstTouch, { capture: true });
+
+  // Installationshinweis nur in Safari auf iPhone/iPad, außerhalb der App-Ansicht und nicht eingebettet
+  const isIOS = /iPhone|iPad|iPod/.test(navigator.userAgent);
+  const standalone = window.navigator.standalone === true || window.matchMedia("(display-mode: standalone)").matches;
+  if (isIOS && !standalone && window.top === window) $("#install-hint").classList.add("show");
+
+  if ("serviceWorker" in navigator && window.top === window && location.protocol === "https:") {
+    navigator.serviceWorker.register("sw.js").catch(() => {});
+  }
+
+  renderCapture();
+  renderMode();
+  renderGuideUI();
+  offerResume();
+})();
+</script>
+</body>
+</html>
