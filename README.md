@@ -43,6 +43,15 @@ Einstellungen › Bedienungshilfen › Gesprochene Inhalte › Stimmen › Deuts
   Einstellungen › Bedienungshilfen › Gesprochene Inhalte › Stimmen › Deutsch.
 - „Hey Siri, Kühlschrank-Koch“: Anleitung in den Einstellungen der App, über einen Kurzbefehl mit der Aktion „URL öffnen“.
 
+## OpenAI-Stimme
+
+In den Einstellungen lässt sich unter „Sprachausgabe“ statt der iPhone-Stimme eine OpenAI-Stimme wählen
+(Modell `gpt-4o-mini-tts`, Stimmen wie Coral, Nova, Shimmer, Sage). Dafür ist ein eigener OpenAI-API-Schlüssel nötig
+(platform.openai.com/api-keys, mit etwas Guthaben). Der Schlüssel bleibt im Browser des Geräts und geht direkt an
+api.openai.com. Ein Rezept vorzulesen kostet etwa 1 bis 3 Cent; gleiche Texte werden zwischengespeichert.
+Schlägt die OpenAI-Ausgabe fehl, liest die App mit der iPhone-Stimme weiter. In der Vorschau auf claude.ai blockiert
+der Browser die Verbindung zu OpenAI, in der GitHub-Pages-Version funktioniert sie.
+
 ## Wartezeiten und Speicherung
 
 - Während Zutaten erkannt, Rezepte gesucht oder ein Rezept ausgearbeitet wird, zeigt die App einen Witz und liest ihn bei

@@ -458,6 +458,26 @@
       </select>
     </div>
     <div class="field">
+      <label for="tts-engine">Sprachausgabe</label>
+      <select id="tts-engine">
+        <option value="system">iPhone-Stimme (kostenlos, ohne Internet)</option>
+        <option value="openai">OpenAI-Stimme (natürlicher Klang, eigener Schlüssel)</option>
+      </select>
+    </div>
+    <div class="card soft stack" id="openai-box" style="display:none">
+      <div class="field">
+        <label for="openai-key">OpenAI API-Schlüssel</label>
+        <input id="openai-key" type="password" placeholder="sk-…" autocomplete="off" autocapitalize="off" spellcheck="false">
+        <span class="hint">Schlüssel erstellen unter <a href="https://platform.openai.com/api-keys" target="_blank" rel="noopener">platform.openai.com/api-keys</a> und dort etwas Guthaben aufladen. Ein ganzes Rezept vorzulesen kostet etwa 1 bis 3 Cent. Der Schlüssel bleibt nur in diesem Browser gespeichert.</span>
+      </div>
+      <div class="field">
+        <label for="openai-voice">OpenAI-Stimme</label>
+        <select id="openai-voice"></select>
+        <button class="btn secondary small" id="btn-test-openai" style="align-self:flex-start">🔊 OpenAI-Stimme testen</button>
+      </div>
+      <span class="hint" id="openai-status">Hinweis: Die OpenAI-Stimme funktioniert in der GitHub-Version der App. In der Vorschau auf claude.ai blockiert der Browser die Verbindung zu OpenAI, dann liest die App mit der iPhone-Stimme.</span>
+    </div>
+    <div class="field">
       <label for="speech-rate">Vorlesegeschwindigkeit</label>
       <select id="speech-rate">
         <option value="0.85">Langsam</option>
@@ -465,8 +485,8 @@
         <option value="1.2">Schnell</option>
       </select>
     </div>
-    <div class="field">
-      <label for="speech-voice">Stimme</label>
+    <div class="field" id="system-voice-field">
+      <label for="speech-voice">iPhone-Stimme</label>
       <select id="speech-voice"><option value="">Automatisch (beste deutsche Stimme)</option></select>
       <span class="hint" id="speech-support"></span>
       <div class="toolbar" style="justify-content:flex-start">
@@ -764,12 +784,16 @@ Nutze die Originalquelle als Grundlage und passe das Rezept an die vorhandenen Z
     apiKey: "", sample: null, sampleChecked: false,
     speechRate: 1, speechVoice: "",
     guide: true, interacted: false, guideKey: "",
+    ttsEngine: "system", openaiKey: "", openaiVoice: "coral",
   };
   try {
     state.apiKey = localStorage.getItem("kk_api_key") || "";
     state.speechRate = Number(localStorage.getItem("kk_rate")) || 1;
     state.speechVoice = localStorage.getItem("kk_voice") || "";
     state.guide = localStorage.getItem("kk_guide") !== "off";
+    state.ttsEngine = localStorage.getItem("kk_tts_engine") || "system";
+    state.openaiKey = localStorage.getItem("kk_openai_key") || "";
+    state.openaiVoice = localStorage.getItem("kk_openai_voice") || "coral";
   } catch (e) {}
 
   const $ = (sel) => document.querySelector(sel);
@@ -846,32 +870,48 @@ Nutze die Originalquelle als Grundlage und passe das Rezept an die vorhandenen Z
   }
 
   // ---------- Vorlesen (Web Speech API) ----------
+  const OPENAI_VOICES = [
+    ["coral", "Coral – warm und freundlich"],
+    ["nova", "Nova – hell und lebendig"],
+    ["shimmer", "Shimmer – sanft und klar"],
+    ["sage", "Sage – ruhig und besonnen"],
+    ["alloy", "Alloy – neutral und ausgewogen"],
+    ["ballad", "Ballad – weich und erzählend"],
+    ["verse", "Verse – ausdrucksstark"],
+    ["ash", "Ash – kräftig und direkt"],
+    ["echo", "Echo – tief und sachlich"],
+    ["fable", "Fable – lebhaft, britischer Klang"],
+    ["onyx", "Onyx – tief und sonor"],
+  ];
+  const OPENAI_INSTRUCTIONS = "Sprich auf Deutsch mit einem freundlichen, warmen und natürlichen Ton, wie eine gut gelaunte Köchin aus Österreich, die jemandem in der Küche hilft. Deutliche Aussprache, entspanntes Tempo, kurze Pausen zwischen den Sätzen. Witze mit einem Schmunzeln in der Stimme.";
+  /** Kurzer, stummer Ton, mit dem iOS das Audio-Element bei der ersten Berührung freischaltet. */
+  const SILENT_WAV = "data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=";
+
   const speech = (() => {
     const synth = window.speechSynthesis;
-    const supported = !!synth && typeof SpeechSynthesisUtterance !== "undefined";
+    const systemSupported = !!synth && typeof SpeechSynthesisUtterance !== "undefined";
+    const audio = typeof Audio !== "undefined" ? new Audio() : null;
+    if (audio) { audio.preload = "auto"; audio.setAttribute("playsinline", ""); }
+    const supported = systemSupported || !!audio;
     let queue = [], index = 0, active = false, paused = false, onItem = null, label = "";
+    let run = 0, engine = "system", audioURL = null, fallbackNoted = false;
+    const cache = new Map();
     const bar = () => $("#speechbar");
 
+    // ----- Systemstimmen -----
     function allVoices() {
-      if (!supported) return [];
+      if (!systemSupported) return [];
       try { return synth.getVoices() || []; } catch (e) { return []; }
     }
-    function germanVoices() {
-      return allVoices().filter((v) => /^de/i.test(v.lang));
-    }
+    function germanVoices() { return allVoices().filter((v) => /^de/i.test(v.lang)); }
     function findVoice(id) {
       if (!id) return null;
       return allVoices().find((v) => v.voiceURI === id) || allVoices().find((v) => v.name === id) || null;
     }
     /** iOS liefert die Stimmenliste oft erst nach einer ersten (stummen) Ausgabe. */
     function warmUp() {
-      if (!supported) return;
-      try {
-        allVoices();
-        const u = new SpeechSynthesisUtterance(" ");
-        u.volume = 0; u.rate = 2;
-        synth.speak(u);
-      } catch (e) {}
+      if (!systemSupported) return;
+      try { allVoices(); const u = new SpeechSynthesisUtterance(" "); u.volume = 0; u.rate = 2; synth.speak(u); } catch (e) {}
     }
     /** Bewertet eine Stimme: Premium vor Erweitert vor Standard, Österreichisch vor Deutsch, lokale Stimmen bevorzugt. */
     function rankVoice(v) {
@@ -900,23 +940,97 @@ Nutze die Originalquelle als Grundlage und passe das Rezept an die vorhandenen Z
       if (/eloquence|compact/.test(id)) return "Einfach";
       return "Standard";
     }
-    function pickVoice() {
-      const chosen = findVoice(state.speechVoice);
-      if (chosen) return chosen;
-      return bestVoice();
+    function pickVoice() { return findVoice(state.speechVoice) || bestVoice(); }
+
+    // ----- OpenAI-Stimmen -----
+    function openaiReady() { return state.ttsEngine === "openai" && !!state.openaiKey && !!audio; }
+    /** Holt die Sprachausgabe als MP3; gleiche Texte werden aus dem Zwischenspeicher genommen. */
+    function fetchOpenAI(text) {
+      const key = state.openaiVoice + "|" + text;
+      if (cache.has(key)) return cache.get(key);
+      const p = fetch("https://api.openai.com/v1/audio/speech", {
+        method: "POST",
+        headers: { "Authorization": "Bearer " + state.openaiKey, "Content-Type": "application/json" },
+        body: JSON.stringify({ model: "gpt-4o-mini-tts", voice: state.openaiVoice, input: text, instructions: OPENAI_INSTRUCTIONS, response_format: "mp3" }),
+      }).then(async (res) => {
+        if (!res.ok) {
+          let msg = "";
+          try { msg = (await res.json()).error.message; } catch (e) {}
+          if (res.status === 401) msg = "Der OpenAI-Schlüssel wurde nicht akzeptiert.";
+          if (res.status === 429) msg = "OpenAI-Guthaben aufgebraucht oder zu viele Anfragen.";
+          throw new Error(`OpenAI-Stimme nicht verfügbar (HTTP ${res.status}). ${msg}`.trim());
+        }
+        return res.blob();
+      });
+      p.catch(() => cache.delete(key));
+      cache.set(key, p);
+      if (cache.size > 80) cache.delete(cache.keys().next().value);
+      return p;
     }
+    /** Fasst für OpenAI kurze, zusammengehörige Einträge zusammen, damit weniger Anfragen und Pausen entstehen. */
+    function mergeForOpenAI(items) {
+      const out = [];
+      for (const it of items) {
+        const last = out[out.length - 1];
+        if (last && last.ref === it.ref && (last.text.length + it.text.length) < 700) last.text += " " + it.text;
+        else out.push({ ...it });
+      }
+      return out;
+    }
+    function quietError(msg) {
+      const box = $("#error");
+      box.textContent = msg; box.classList.add("show");
+    }
+    function unlock() {
+      if (!audio) return;
+      try {
+        if (!audio.src || audio.src.startsWith("data:")) {
+          audio.src = SILENT_WAV;
+          const pr = audio.play();
+          if (pr && pr.catch) pr.catch(() => {});
+        }
+      } catch (e) {}
+    }
+
+    // ----- Ablauf -----
     function next() {
       if (!active || index >= queue.length) { finish(); return; }
+      if (engine === "openai") nextOpenAI(); else nextSystem();
+    }
+    function nextSystem() {
       const item = queue[index];
+      const myRun = run;
       const u = new SpeechSynthesisUtterance(item.text);
       const v = pickVoice();
       u.lang = v ? v.lang : "de-AT";
       if (v) u.voice = v;
       u.rate = state.speechRate;
-      u.onstart = () => { if (onItem) onItem(item, index); };
-      u.onend = () => { index++; next(); };
-      u.onerror = (e) => { if (e.error === "interrupted" || e.error === "canceled") return; index++; next(); };
+      u.onstart = () => { if (myRun === run && onItem) onItem(item, index); };
+      u.onend = () => { if (myRun !== run) return; index++; next(); };
+      u.onerror = (e) => { if (myRun !== run || e.error === "interrupted" || e.error === "canceled") return; index++; next(); };
       synth.speak(u);
+    }
+    async function nextOpenAI() {
+      const item = queue[index];
+      const myRun = run;
+      try {
+        const blob = await fetchOpenAI(item.text);
+        if (myRun !== run || !active) return;
+        if (queue[index + 1]) fetchOpenAI(queue[index + 1].text).catch(() => {});
+        if (audioURL) URL.revokeObjectURL(audioURL);
+        audioURL = URL.createObjectURL(blob);
+        audio.src = audioURL;
+        audio.playbackRate = state.speechRate;
+        audio.onended = () => { if (myRun !== run) return; index++; next(); };
+        audio.onerror = () => { if (myRun !== run) return; index++; next(); };
+        if (onItem) onItem(item, index);
+        if (!paused) await audio.play();
+      } catch (e) {
+        if (myRun !== run || !active) return;
+        // Bei Problemen mit OpenAI (Netz, Schlüssel, Guthaben, Wiedergabe) mit der iPhone-Stimme weiterlesen
+        if (!fallbackNoted) { fallbackNoted = true; quietError((e && e.message ? e.message : "OpenAI-Stimme nicht verfügbar.") + " Es wird mit der iPhone-Stimme weitergelesen."); }
+        if (systemSupported) { engine = "system"; nextSystem(); } else { index++; next(); }
+      }
     }
     function finish() {
       active = false; paused = false; queue = []; index = 0;
@@ -932,34 +1046,46 @@ Nutze die Originalquelle als Grundlage und passe das Rezept an die vorhandenen Z
       allVoices,
       findVoice,
       warmUp,
+      unlock,
       bestVoice,
       current: pickVoice,
       qualityLabel,
       rankVoice,
+      openaiReady,
       /** items: [{text, ref?}] */
       speak(items, what, itemCallback, opts = {}) {
         if (!supported) { if (!opts.quiet) showError("Vorlesen wird von diesem Browser nicht unterstützt."); return; }
         this.stop();
-        queue = items.filter((i) => i && i.text && i.text.trim());
+        engine = openaiReady() ? "openai" : "system";
+        if (engine === "system" && !systemSupported) { if (!opts.quiet) showError("Vorlesen wird von diesem Browser nicht unterstützt."); return; }
+        const clean = items.filter((i) => i && i.text && i.text.trim()).map((i) => ({ ...i, text: i.text.trim() }));
+        queue = engine === "openai" ? mergeForOpenAI(clean) : clean;
         if (!queue.length) return;
-        index = 0; active = true; paused = false; onItem = itemCallback || null; label = what;
+        index = 0; active = true; paused = false; onItem = itemCallback || null; label = what; fallbackNoted = false;
         $("#speech-what").textContent = what;
         if (opts.bar !== false) { bar().classList.add("show"); document.body.classList.add("speaking"); }
-        // iOS braucht manchmal einen resume() nach cancel()
-        try { synth.resume(); } catch (e) {}
+        if (engine === "system") { try { synth.resume(); } catch (e) {} }
         next();
       },
       stop() {
-        if (!supported) return;
         const wasActive = active;
         active = false;
-        try { synth.cancel(); } catch (e) {}
+        run++;
+        if (systemSupported) { try { synth.cancel(); } catch (e) {} }
+        if (audio) { try { audio.pause(); } catch (e) {} }
         if (wasActive) finish(); else { bar().classList.remove("show"); document.body.classList.remove("speaking"); }
       },
       togglePause() {
-        if (!supported || !active) return;
-        if (paused) { synth.resume(); paused = false; $("#speech-pause").textContent = "⏸"; $("#speech-what").textContent = label; }
-        else { synth.pause(); paused = true; $("#speech-pause").textContent = "▶"; $("#speech-what").textContent = "Pause: " + label; }
+        if (!active) return;
+        if (paused) {
+          paused = false;
+          if (engine === "openai") { const pr = audio.play(); if (pr && pr.catch) pr.catch(() => {}); } else synth.resume();
+          $("#speech-pause").textContent = "⏸"; $("#speech-what").textContent = label;
+        } else {
+          paused = true;
+          if (engine === "openai") audio.pause(); else synth.pause();
+          $("#speech-pause").textContent = "▶"; $("#speech-what").textContent = "Pause: " + label;
+        }
       },
     };
   })();
@@ -1623,6 +1749,7 @@ Nutze die Originalquelle als Grundlage und passe das Rezept an die vorhandenen Z
         : `${all.length} Stimme(n) gefunden, davon ${german.length} deutsch. Verwendet wird: ${used ? used.name + " (" + speech.qualityLabel(used) + ", " + used.lang + ")" : "–"}.${hasGood ? "" : " Für eine natürlichere Stimme eine Premium-Stimme laden, siehe unten."}`;
     $("#voice-tip").style.display = hasGood ? "none" : "block";
     $("#btn-test-voice").disabled = !speech.supported || !all.length;
+    renderTtsBox();
   }
   function reloadVoices() {
     speech.warmUp();
@@ -1636,11 +1763,44 @@ Nutze die Originalquelle als Grundlage und passe das Rezept an die vorhandenen Z
     const v = speech.current();
     if (v) $("#speech-support").textContent = `Ausgewählt: ${v.name} (${speech.qualityLabel(v)}, ${v.lang}). Mit „Stimme testen“ anhören.`;
   }
+  function renderTtsBox() {
+    const openai = $("#tts-engine").value === "openai";
+    $("#openai-box").style.display = openai ? "flex" : "none";
+    if (openai) $("#voice-tip").style.display = "none";
+    $("#system-voice-field").style.display = openai ? "none" : "flex";
+    if (openai) $("#btn-test-voice").disabled = false;
+  }
+  function saveTtsChoice() {
+    state.ttsEngine = $("#tts-engine").value;
+    state.openaiKey = $("#openai-key").value.trim();
+    state.openaiVoice = $("#openai-voice").value || "coral";
+    try {
+      localStorage.setItem("kk_tts_engine", state.ttsEngine);
+      if (state.openaiKey) localStorage.setItem("kk_openai_key", state.openaiKey); else localStorage.removeItem("kk_openai_key");
+      localStorage.setItem("kk_openai_voice", state.openaiVoice);
+    } catch (e) {}
+    renderTtsBox();
+  }
+  function fillTtsSettings() {
+    const sel = $("#openai-voice");
+    if (!sel.options.length) for (const [id, label] of OPENAI_VOICES) sel.append(el("option", { value: id, text: label }));
+    $("#tts-engine").value = state.ttsEngine;
+    $("#openai-key").value = state.openaiKey;
+    sel.value = state.openaiVoice;
+    renderTtsBox();
+  }
   function testVoice() {
+    saveTtsChoice();
+    if (state.ttsEngine === "openai" && !state.openaiKey) { $("#openai-status").textContent = "Bitte zuerst den OpenAI-Schlüssel eintragen."; return; }
+    if (state.ttsEngine === "openai") $("#openai-status").textContent = "Stimmprobe wird von OpenAI geladen …";
     saveVoiceChoice();
     state.speechRate = Number($("#speech-rate").value) || 1;
     const v = speech.current();
-    speech.speak([{ text: `Servus! Ich bin ${v ? v.name : "deine Stimme"} und lese dir Zutaten und Rezepte vor. Zwei Esslöffel Öl in der Pfanne erhitzen, die Zwiebeln glasig anschwitzen.` }], "Stimmprobe", null, { bar: false, quiet: true });
+    const name = state.ttsEngine === "openai" ? state.openaiVoice[0].toUpperCase() + state.openaiVoice.slice(1) : (v ? v.name : "deine Stimme");
+    speech.speak([{ text: `Servus! Ich bin ${name} und lese dir Zutaten und Rezepte vor. Zwei Esslöffel Öl in der Pfanne erhitzen, die Zwiebeln glasig anschwitzen.` }], "Stimmprobe", (item) => {
+      if (item && state.ttsEngine === "openai") $("#openai-status").textContent = `Stimmprobe mit der OpenAI-Stimme ${name}.`;
+    }, { bar: false, quiet: true });
+    if (state.ttsEngine === "openai") return;
     if (v) $("#speech-support").textContent = `Stimmprobe mit ${v.name} (${speech.qualityLabel(v)}, ${v.lang}).`;
   }
   async function copyAppLink() {
@@ -1654,6 +1814,7 @@ Nutze die Originalquelle als Grundlage und passe das Rezept an die vorhandenen Z
     $("#api-key").value = state.apiKey;
     $("#speech-rate").value = String(state.speechRate);
     $("#guide-on").value = state.guide ? "on" : "off";
+    fillTtsSettings();
     speech.warmUp();
     setTimeout(fillVoices, 500);
     const n = state.media.kuehlschrank.length + state.media.speisekammer.length;
@@ -1727,12 +1888,17 @@ Nutze die Originalquelle als Grundlage und passe das Rezept an die vorhandenen Z
   $("#btn-test-voice").addEventListener("click", testVoice);
   $("#btn-copy-link").addEventListener("click", copyAppLink);
   $("#speech-voice").addEventListener("change", saveVoiceChoice);
+  $("#tts-engine").addEventListener("change", saveTtsChoice);
+  $("#btn-test-openai").addEventListener("click", testVoice);
+  $("#openai-voice").addEventListener("change", saveTtsChoice);
+  $("#openai-key").addEventListener("change", saveTtsChoice);
   $("#btn-reload-voices").addEventListener("click", reloadVoices);
   $("#btn-close-settings").addEventListener("click", closeSettings);
   $("#btn-save-settings").addEventListener("click", () => {
     state.apiKey = $("#api-key").value.trim();
     state.speechRate = Number($("#speech-rate").value) || 1;
     state.speechVoice = $("#speech-voice").value || "";
+    saveTtsChoice();
     const guideOn = $("#guide-on").value === "on";
     try {
       if (state.apiKey) localStorage.setItem("kk_api_key", state.apiKey); else localStorage.removeItem("kk_api_key");
@@ -1757,6 +1923,7 @@ Nutze die Originalquelle als Grundlage und passe das Rezept an die vorhandenen Z
     state.interacted = true;
     renderGuideUI();
     if (speech.supported) { try { window.speechSynthesis.getVoices(); } catch (e) {} }
+    speech.unlock();
   };
   document.addEventListener("pointerdown", firstTouch, { capture: true });
   document.addEventListener("keydown", firstTouch, { capture: true });
