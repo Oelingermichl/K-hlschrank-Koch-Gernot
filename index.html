@@ -520,6 +520,7 @@
       <span class="hint" id="storage-info"></span>
       <button class="btn ghost small" id="btn-clear-storage" style="align-self:flex-start">🗑 Alles Gespeicherte löschen</button>
     </div>
+    <p class="hint" style="margin:0">App-Version 2026-12-20b</p>
     <div class="btn-row">
       <button class="btn primary" id="btn-save-settings">Speichern</button>
       <button class="btn ghost" id="btn-close-settings">Schließen</button>
@@ -1943,7 +1944,10 @@ Nutze die Originalquelle als Grundlage und passe das Rezept an die vorhandenen Z
   if (isIOS && !standalone && window.top === window) $("#install-hint").classList.add("show");
 
   if ("serviceWorker" in navigator && window.top === window && location.protocol === "https:") {
-    navigator.serviceWorker.register("sw.js").catch(() => {});
+    navigator.serviceWorker.register("sw.js", { updateViaCache: "none" }).then((reg) => { try { reg.update(); } catch (e) {} }).catch(() => {});
+    // Sobald ein neuer Service Worker übernimmt, einmal neu laden, damit die neueste Fassung sichtbar ist
+    let reloaded = false;
+    navigator.serviceWorker.addEventListener("controllerchange", () => { if (!reloaded) { reloaded = true; location.reload(); } });
   }
 
   renderCapture();
