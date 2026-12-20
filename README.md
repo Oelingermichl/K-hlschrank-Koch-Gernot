@@ -1,6 +1,6 @@
 # Kühlschrank-Koch (PWA)
 
-Web-App für iPhone (und jedes andere Gerät) im PORR-Design: Fotos oder Videos von Kühlschrank und Speisekammer aufnehmen,
+Web-App für iPhone (und jedes andere Gerät) in warmen Küchenfarben: Fotos oder Videos von Kühlschrank und Speisekammer aufnehmen,
 Zutaten erkennen lassen, vegetarisch, mit Fleisch oder gemischt wählen, drei oder vier Rezeptvorschläge erhalten und das
 gewählte Rezept mit Zutatenliste und Kochanleitung im Aufbau von gutekueche.at ausarbeiten. Zutatenliste, Vorschläge und
 Rezept können vorgelesen werden.
@@ -12,13 +12,13 @@ Rezept können vorgelesen werden.
 | `index.html` | Die komplette App (Oberfläche, Ablauf, Claude-Anbindung, Vorlesen) |
 | `manifest.webmanifest` | App-Name, Icons, Vollbildmodus für „Zum Home-Bildschirm“ |
 | `sw.js` | Service Worker, hält die App-Hülle offline verfügbar |
-| `icon-192.png`, `icon-512.png`, `apple-touch-icon.png` | App-Icons in PORR-Blau mit gelbem Akzent |
+| `icon-192.png`, `icon-512.png`, `apple-touch-icon.png` | App-Icons in Terrakotta mit Safran-Akzent |
 
 ## Design
 
-Farben von porr-group.com: PORR-Blau `#143E6F`, Stahlblau `#728BA9`, Signalgelb `#FFED00`, Weiß und Hellgrau `#F1F4F8`,
-Linien `#DDE2EA`. Charakteristisch sind die asymmetrisch gerundeten Ecken (oben rechts und unten links), wie bei den Buttons
-der PORR-Website. Schrift: Barlow als frei verfügbarer Ersatz für die PORR-Hausschrift Weissenhof Grotesk.
+Warme Küchen-Farbwelt: cremiger Hintergrund `#FFF8F0`, Paprika-Terrakotta `#C4501E` als Hauptfarbe, Safran `#F2A93B`
+als Akzent, Kräutergrün `#5E8C3A` für vegetarische Gerichte, Zimtbraun für Text. Runde, weiche Formen; Überschriften in
+Fraunces, Fließtext in Nunito Sans. Ein dunkles Farbschema in denselben warmen Tönen folgt der Systemeinstellung.
 
 ## Zwei Betriebsarten
 

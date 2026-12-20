@@ -1,5 +1,5 @@
 // Einfacher Service Worker: App-Hülle offline verfügbar halten, API-Aufrufe nie cachen.
-const CACHE = "kuehlschrank-koch-v2";
+const CACHE = "kuehlschrank-koch-v3";
 const SHELL = ["./", "./index.html", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png", "./apple-touch-icon.png"];
 
 self.addEventListener("install", (event) => {
