@@ -221,6 +221,8 @@
   .install { display: none; }
   .install.show { display: block; }
   .sr { position: absolute; left: -9999px; }
+  input.masked { -webkit-text-security: disc; text-security: disc; font-family: monospace; }
+  #openai-key { font-family: ui-monospace, Menlo, monospace; font-size: 14px; }
 </style>
 </head>
 <body>
@@ -471,7 +473,12 @@
     <div class="card soft stack" id="openai-box" style="display:none">
       <div class="field">
         <label for="openai-key">OpenAI API-Schlüssel</label>
-        <input id="openai-key" type="password" placeholder="sk-…" autocomplete="off" autocapitalize="off" spellcheck="false">
+        <input id="openai-key" class="masked" type="text" name="kk-openai-token" placeholder="sk-proj-…" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" inputmode="text" data-1p-ignore data-lpignore="true">
+        <div class="toolbar" style="justify-content:flex-start">
+          <button class="btn ghost small" id="btn-show-key" type="button">👁 Anzeigen</button>
+          <button class="btn secondary small" id="btn-check-key" type="button">✅ Schlüssel bei OpenAI prüfen</button>
+        </div>
+        <span class="hint" id="openai-key-info"></span>
         <span class="hint">Schlüssel erstellen unter <a href="https://platform.openai.com/api-keys" target="_blank" rel="noopener">platform.openai.com/api-keys</a> und dort etwas Guthaben aufladen. Ein ganzes Rezept vorzulesen kostet etwa 1 bis 3 Cent. Der Schlüssel bleibt nur in diesem Browser gespeichert.</span>
       </div>
       <div class="field">
@@ -520,7 +527,7 @@
       <span class="hint" id="storage-info"></span>
       <button class="btn ghost small" id="btn-clear-storage" style="align-self:flex-start">🗑 Alles Gespeicherte löschen</button>
     </div>
-    <p class="hint" style="margin:0">App-Version 2026-12-20b</p>
+    <p class="hint" style="margin:0">App-Version 2026-12-20c</p>
     <div class="btn-row">
       <button class="btn primary" id="btn-save-settings">Speichern</button>
       <button class="btn ghost" id="btn-close-settings">Schließen</button>
@@ -961,7 +968,7 @@ Nutze die Originalquelle als Grundlage und passe das Rezept an die vorhandenen Z
         if (!res.ok) {
           let msg = "";
           try { msg = (await res.json()).error.message; } catch (e) {}
-          if (res.status === 401) msg = "Der OpenAI-Schlüssel wurde nicht akzeptiert" + (msg ? ` (OpenAI meldet: ${msg})` : "") + ". Bitte einen neuen Schlüssel mit Berechtigung „All“ anlegen und vollständig einfügen.";
+          if (res.status === 401) msg = "Der OpenAI-Schlüssel wurde nicht akzeptiert" + (msg ? ` (OpenAI meldet: ${msg})` : "") + `. Gesendet: ${state.openaiKey.slice(0, 8)}…${state.openaiKey.slice(-4)}, ${state.openaiKey.length} Zeichen. Im Zahnrad mit „Schlüssel bei OpenAI prüfen“ testen.`;
           if (res.status === 429) msg = "OpenAI-Guthaben aufgebraucht oder zu viele Anfragen.";
           throw new Error(`OpenAI-Stimme nicht verfügbar (HTTP ${res.status}). ${msg}`.trim());
         }
@@ -1779,10 +1786,7 @@ Nutze die Originalquelle als Grundlage und passe das Rezept an die vorhandenen Z
     state.ttsEngine = $("#tts-engine").value;
     state.openaiKey = $("#openai-key").value.replace(/[\s\u200B-\u200D\uFEFF\u00A0"'“”„]/g, "");
     $("#openai-key").value = state.openaiKey;
-    const st = $("#openai-status");
-    if (state.openaiKey && !/^sk-/.test(state.openaiKey)) st.textContent = "Der Schlüssel sollte mit „sk-“ beginnen. Bitte prüfen, ob er vollständig kopiert wurde.";
-    else if (state.openaiKey && state.openaiKey.length < 40) st.textContent = `Der Schlüssel ist nur ${state.openaiKey.length} Zeichen lang und wirkt abgeschnitten. OpenAI-Schlüssel sind meist über 100 Zeichen lang.`;
-    else if (state.openaiKey) st.textContent = `Schlüssel gespeichert (${state.openaiKey.length} Zeichen, endet auf …${state.openaiKey.slice(-4)}).`;
+    showKeyInfo();
     state.openaiVoice = $("#openai-voice").value || "coral";
     try {
       localStorage.setItem("kk_tts_engine", state.ttsEngine);
@@ -1791,12 +1795,43 @@ Nutze die Originalquelle als Grundlage und passe das Rezept an die vorhandenen Z
     } catch (e) {}
     renderTtsBox();
   }
+  function keySummary(k) {
+    if (!k) return "kein Schlüssel eingetragen";
+    return `beginnt mit „${k.slice(0, 8)}“, endet auf „…${k.slice(-4)}“, ${k.length} Zeichen`;
+  }
+  function showKeyInfo() {
+    const k = state.openaiKey, info = $("#openai-key-info");
+    let warn = "";
+    if (k && /^sk-ant-/.test(k)) warn = " ⚠️ Das ist ein Claude-Schlüssel, kein OpenAI-Schlüssel.";
+    else if (k && /^sk-admin-/.test(k)) warn = " ⚠️ Das ist ein Admin-Schlüssel, er kann keine Stimme erzeugen. Bitte unter „API keys“ einen normalen Schlüssel anlegen.";
+    else if (k && !/^sk-/.test(k)) warn = " ⚠️ Das ist kein OpenAI-Schlüssel. Möglicherweise hat Safari ein gespeichertes Passwort eingefügt.";
+    else if (k && k.length < 100) warn = " ⚠️ Wirkt abgeschnitten, OpenAI-Schlüssel sind meist 160 bis 170 Zeichen lang.";
+    info.textContent = k ? `Eingetragen: ${keySummary(k)}.${warn}` : "Noch kein OpenAI-Schlüssel eingetragen.";
+  }
+  /** Fragt OpenAI kostenlos, ob der Schlüssel gültig ist, und zeigt die Antwort im Klartext. */
+  async function checkOpenAIKey() {
+    saveTtsChoice();
+    const k = state.openaiKey, st = $("#openai-status");
+    if (!k) { st.textContent = "Bitte zuerst den Schlüssel einfügen."; return; }
+    st.textContent = "Prüfe den Schlüssel bei OpenAI …";
+    try {
+      const res = await fetch("https://api.openai.com/v1/models/gpt-4o-mini-tts", { headers: { "Authorization": "Bearer " + k } });
+      let body = null;
+      try { body = await res.json(); } catch (e) {}
+      if (res.ok) { st.textContent = `✅ OpenAI akzeptiert den Schlüssel (${keySummary(k)}). Die Stimme sollte jetzt funktionieren.`; return; }
+      const msg = body && body.error && body.error.message ? body.error.message : "keine Begründung";
+      st.textContent = `❌ OpenAI antwortet mit Fehler ${res.status}: „${msg}“. Gesendet wurde ein Schlüssel, der ${keySummary(k)}.`;
+    } catch (e) {
+      st.textContent = `❌ Keine Verbindung zu OpenAI (${e.message}). In der Vorschau auf claude.ai ist das gesperrt; bitte die GitHub-Adresse verwenden.`;
+    }
+  }
   function fillTtsSettings() {
     const sel = $("#openai-voice");
     if (!sel.options.length) for (const [id, label] of OPENAI_VOICES) sel.append(el("option", { value: id, text: label }));
     $("#tts-engine").value = state.ttsEngine;
     $("#openai-key").value = state.openaiKey;
     sel.value = state.openaiVoice;
+    showKeyInfo();
     renderTtsBox();
   }
   function testVoice() {
@@ -1900,6 +1935,12 @@ Nutze die Originalquelle als Grundlage und passe das Rezept an die vorhandenen Z
   $("#speech-voice").addEventListener("change", saveVoiceChoice);
   $("#tts-engine").addEventListener("change", saveTtsChoice);
   $("#btn-test-openai").addEventListener("click", testVoice);
+  $("#btn-check-key").addEventListener("click", checkOpenAIKey);
+  $("#openai-key").addEventListener("input", () => { state.openaiKey = $("#openai-key").value.replace(/[\s\u200B-\u200D\uFEFF\u00A0"'“”„]/g, ""); showKeyInfo(); });
+  $("#btn-show-key").addEventListener("click", () => {
+    const f = $("#openai-key"); const masked = f.classList.toggle("masked");
+    $("#btn-show-key").textContent = masked ? "👁 Anzeigen" : "🙈 Verbergen";
+  });
   $("#openai-voice").addEventListener("change", saveTtsChoice);
   $("#openai-key").addEventListener("change", saveTtsChoice);
   $("#btn-reload-voices").addEventListener("click", reloadVoices);
